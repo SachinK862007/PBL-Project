@@ -1,0 +1,68 @@
+{
+  "manifest_version": 3,
+  "name": "SecureBrowse",
+  "version": "1.0.0",
+  "description": "Local-first phishing protection: analyses URLs with a bundled Python engine and reports explainable risk indicators without sending anything off your device.",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "assets/icons/icon16.png",
+    "32": "assets/icons/icon32.png",
+    "48": "assets/icons/icon48.png",
+    "128": "assets/icons/icon128.png"
+  },
+  "action": {
+    "default_title": "SecureBrowse — current page risk",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "assets/icons/icon16.png",
+      "32": "assets/icons/icon32.png",
+      "48": "assets/icons/icon48.png",
+      "128": "assets/icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background/service_worker.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "tabs",
+    "nativeMessaging",
+    "declarativeNetRequest",
+    "alarms",
+    "webNavigation",
+    "downloads"
+  ],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content/page_analyzer.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://*.google.com/*",
+        "https://*.google.co.in/*",
+        "https://*.bing.com/*",
+        "https://duckduckgo.com/*",
+        "https://search.brave.com/*",
+        "https://*.startpage.com/*",
+        "https://*.ecosia.org/*"
+      ],
+      "js": ["content/search_labels.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["warning/warning.html", "details/details.html", "assets/icons/*.png"],
+      "matches": ["<all_urls>"]
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self'"
+  }
+}

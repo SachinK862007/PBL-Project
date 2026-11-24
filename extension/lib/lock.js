@@ -1,0 +1,332 @@
+/**
+ * SecureBrowse — Local Protection Lock.
+ *
+ * This is an application-level override lock, not an account system and not a
+ * replacement for OS security. Nothing leaves the device.
+ *
+ * Security properties
+ * -------------------
+ *  - Passwords and PINs are never stored. Only a PBKDF2-SHA256 verifier of the
+ *    secret with a unique 16-byte random salt is persisted.
+ *  - Both the password and the PIN are required to override a high-risk warning.
+ *  - Verification uses a constant-time comparison.
+ *  - Failed attempts are counted locally and escalate to a cooldown.
+ *  - Changing the password or the PIN requires the current password first.
+ */
+
+import { getLockRecord, saveLockRecord, clearLockRecord } from './storage.js';
+
+const PASSWORD_ITERATIONS = 310000;
+const PIN_ITERATIONS = 210000;
+const PASSWORD_MIN = 8;
+const PIN_MIN = 4;
+const PIN_MAX = 8;
+const MAX_ATTEMPTS = 5;
+const BASE_COOLDOWN_MS = 60 * 1000;
+const MAX_COOLDOWN_MS = 5 * 60 * 1000;
+
+const subtle = globalThis.crypto?.subtle;
+
+function randomBytes(length) {
+  const bytes = new Uint8Array(length);
+  globalThis.crypto.getRandomValues(bytes);
+  return bytes;
+}
+
+function toBase64(bytes) {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+function fromBase64(text) {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+async function derive(secret, saltB64, iterations) {
+  if (!subtle) throw new Error('WebCrypto is unavailable in this context.');
+  const salt = fromBase64(saltB64);
+  const keyMaterial = await subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  );
+  const bits = await subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+    keyMaterial,
+    256,
+  );
+  return toBase64(new Uint8Array(bits));
+}
+
+/** Length-independent, constant-time string comparison. */
+function timingSafeEqual(a, b) {
+  const left = String(a ?? '');
+  const right = String(b ?? '');
+  let mismatch = left.length === right.length ? 0 : 1;
+  const length = Math.max(left.length, right.length);
+  for (let i = 0; i < length; i += 1) {
+    mismatch |= (left.charCodeAt(i) || 0) ^ (right.charCodeAt(i) || 0);
+  }
+  return mismatch === 0;
+}
+
+export function validatePasswordRules(password) {
+  const value = String(password ?? '');
+  if (value.length < PASSWORD_MIN) {
+    return { ok: false, message: `Use at least ${PASSWORD_MIN} characters.` };
+  }
+  if (value.length > 256) return { ok: false, message: 'That password is too long.' };
+  if (!/[a-zA-Z]/.test(value) || !/[0-9]/.test(value)) {
+    return { ok: false, message: 'Include at least one letter and one number.' };
+  }
+  return { ok: true };
+}
+
+export function validatePinRules(pin) {
+  const value = String(pin ?? '');
+  if (!new RegExp(`^\\d{${PIN_MIN},${PIN_MAX}}$`).test(value)) {
+    return { ok: false, message: `The PIN must be ${PIN_MIN}–${PIN_MAX} digits.` };
+  }
+  return { ok: true };
+}
+
+export function validateUsernameRules(username) {
+  const value = String(username ?? '').trim();
+  if (value.length < 3) return { ok: false, message: 'Use at least 3 characters.' };
+  if (value.length > 32) return { ok: false, message: 'Use at most 32 characters.' };
+  if (!/^[A-Za-z0-9._-]+$/.test(value)) {
+    return { ok: false, message: 'Letters, numbers, dot, dash and underscore only.' };
+  }
+  return { ok: true };
+}
+
+export async function isLockConfigured() {
+  const record = await getLockRecord();
+  return Boolean(record && record.passwordHash && record.pinHash && record.username);
+}
+
+export async function lockSummary() {
+  const record = await getLockRecord();
+  if (!record) return { configured: false };
+  return {
+    configured: Boolean(record.passwordHash && record.pinHash && record.username),
+    username: record.username || '',
+    createdAt: record.createdAt || null,
+    updatedAt: record.updatedAt || null,
+    passwordUpdatedAt: record.passwordUpdatedAt || record.createdAt || null,
+    pinUpdatedAt: record.pinUpdatedAt || record.createdAt || null,
+    lockedUntil: record.lockedUntil || 0,
+    failedAttempts: record.failedAttempts || 0,
+    cooldownActive: (record.lockedUntil || 0) > Date.now(),
+  };
+}
+
+/** Create the local account (username + password) and set the PIN. */
+export async function createLock({ username, password, pin }) {
+  const existing = await getLockRecord();
+  if (existing?.passwordHash) {
+    return { ok: false, message: 'A local profile already exists on this device.' };
+  }
+  const userCheck = validateUsernameRules(username);
+  if (!userCheck.ok) return userCheck;
+  const passCheck = validatePasswordRules(password);
+  if (!passCheck.ok) return passCheck;
+  const pinCheck = validatePinRules(pin);
+  if (!pinCheck.ok) return pinCheck;
+
+  const passwordSalt = toBase64(randomBytes(16));
+  const pinSalt = toBase64(randomBytes(16));
+  const now = new Date().toISOString();
+  const record = {
+    version: 1,
+    username: String(username).trim(),
+    passwordSalt,
+    passwordIterations: PASSWORD_ITERATIONS,
+    passwordHash: await derive(password, passwordSalt, PASSWORD_ITERATIONS),
+    pinSalt,
+    pinIterations: PIN_ITERATIONS,
+    pinHash: await derive(pin, pinSalt, PIN_ITERATIONS),
+    createdAt: now,
+    updatedAt: now,
+    passwordUpdatedAt: now,
+    pinUpdatedAt: now,
+    failedAttempts: 0,
+    lockedUntil: 0,
+  };
+  await saveLockRecord(record);
+  return { ok: true, record: await lockSummary() };
+}
+
+function cooldownFor(attempts) {
+  if (attempts < MAX_ATTEMPTS) return 0;
+  const over = attempts - MAX_ATTEMPTS;
+  return Math.min(BASE_COOLDOWN_MS * 2 ** over, MAX_COOLDOWN_MS);
+}
+
+async function registerFailure(record) {
+  const failedAttempts = (record.failedAttempts || 0) + 1;
+  const lockedUntil = Date.now() + cooldownFor(failedAttempts);
+  await saveLockRecord({ ...record, failedAttempts, lockedUntil });
+  return {
+    ok: false,
+    message:
+      cooldownFor(failedAttempts) > 0
+        ? 'Too many failed attempts. Try again in a moment.'
+        : 'That username or password was not correct.',
+    cooldownMs: cooldownFor(failedAttempts),
+    failedAttempts,
+  };
+}
+
+async function resetFailures(record) {
+  if ((record.failedAttempts || 0) === 0 && !(record.lockedUntil || 0)) return;
+  await saveLockRecord({ ...record, failedAttempts: 0, lockedUntil: 0 });
+}
+
+async function checkPasswordAgainst(record, password) {
+  const derived = await derive(password, record.passwordSalt, record.passwordIterations);
+  return timingSafeEqual(derived, record.passwordHash);
+}
+
+async function checkPinAgainst(record, pin) {
+  const derived = await derive(pin, record.pinSalt, record.pinIterations);
+  return timingSafeEqual(derived, record.pinHash);
+}
+
+/** Verify username + password only (used for changing settings). */
+export async function verifyPassword(username, password) {
+  const record = await getLockRecord();
+  if (!record?.passwordHash) return { ok: false, message: 'No local profile is configured.' };
+  if ((record.lockedUntil || 0) > Date.now()) {
+    const seconds = Math.ceil((record.lockedUntil - Date.now()) / 1000);
+    return { ok: false, message: `Locked. Try again in ${seconds}s.`, cooldownMs: record.lockedUntil - Date.now() };
+  }
+  const userOk = timingSafeEqual(String(username || '').trim().toLowerCase(), record.username.toLowerCase());
+  const passOk = await checkPasswordAgainst(record, password);
+  if (!userOk || !passOk) return registerFailure(record);
+  await resetFailures(record);
+  return { ok: true };
+}
+
+/**
+ * Verify BOTH the password and the PIN — required to override a high-risk
+ * warning. A wrong username, password or PIN never authorises anything.
+ */
+export async function verifyCredentials({ username, password, pin }) {
+  const record = await getLockRecord();
+  if (!record?.passwordHash || !record?.pinHash) {
+    return { ok: false, message: 'No local profile is configured yet.', unconfigured: true };
+  }
+  if ((record.lockedUntil || 0) > Date.now()) {
+    const seconds = Math.ceil((record.lockedUntil - Date.now()) / 1000);
+    return { ok: false, message: `Locked. Try again in ${seconds}s.`, cooldownMs: record.lockedUntil - Date.now() };
+  }
+  const userOk = timingSafeEqual(
+    String(username || '').trim().toLowerCase(),
+    record.username.toLowerCase(),
+  );
+  const passOk = await checkPasswordAgainst(record, password);
+  const pinOk = await checkPinAgainst(record, pin);
+  if (!userOk || !passOk || !pinOk) {
+    // Deliberately identical failure for every field: no oracle for attackers.
+    return registerFailure(record);
+  }
+  await resetFailures(record);
+  return { ok: true };
+}
+
+/** Change the password; the current password must be supplied. */
+export async function changePassword({ currentPassword, newPassword }) {
+  const record = await getLockRecord();
+  if (!record?.passwordHash) return { ok: false, message: 'No local profile is configured.' };
+  if ((record.lockedUntil || 0) > Date.now()) {
+    return { ok: false, message: 'Locked. Try again shortly.' };
+  }
+  if (!(await checkPasswordAgainst(record, currentPassword))) {
+    return registerFailure(record);
+  }
+  const check = validatePasswordRules(newPassword);
+  if (!check.ok) return check;
+  if (await checkPasswordAgainst(record, newPassword)) {
+    return { ok: false, message: 'The new password must differ from the current one.' };
+  }
+  const passwordSalt = toBase64(randomBytes(16));
+  const now = new Date().toISOString();
+  const next = {
+    ...record,
+    passwordSalt,
+    passwordIterations: PASSWORD_ITERATIONS,
+    passwordHash: await derive(newPassword, passwordSalt, PASSWORD_ITERATIONS),
+    passwordUpdatedAt: now,
+    updatedAt: now,
+    failedAttempts: 0,
+    lockedUntil: 0,
+  };
+  await saveLockRecord(next);
+  return { ok: true, record: await lockSummary() };
+}
+
+/** Change the PIN; the current password must be supplied. */
+export async function changePin({ currentPassword, newPin }) {
+  const record = await getLockRecord();
+  if (!record?.passwordHash) return { ok: false, message: 'No local profile is configured.' };
+  if ((record.lockedUntil || 0) > Date.now()) {
+    return { ok: false, message: 'Locked. Try again shortly.' };
+  }
+  if (!(await checkPasswordAgainst(record, currentPassword))) {
+    return registerFailure(record);
+  }
+  const check = validatePinRules(newPin);
+  if (!check.ok) return check;
+  if (await checkPinAgainst(record, newPin)) {
+    return { ok: false, message: 'The new PIN must differ from the current one.' };
+  }
+  const pinSalt = toBase64(randomBytes(16));
+  const now = new Date().toISOString();
+  const next = {
+    ...record,
+    pinSalt,
+    pinIterations: PIN_ITERATIONS,
+    pinHash: await derive(newPin, pinSalt, PIN_ITERATIONS),
+    pinUpdatedAt: now,
+    updatedAt: now,
+    failedAttempts: 0,
+    lockedUntil: 0,
+  };
+  await saveLockRecord(next);
+  return { ok: true, record: await lockSummary() };
+}
+
+/** Change the local username; the current password must be supplied. */
+export async function changeUsername({ currentPassword, newUsername }) {
+  const record = await getLockRecord();
+  if (!record?.passwordHash) return { ok: false, message: 'No local profile is configured.' };
+  if (!(await checkPasswordAgainst(record, currentPassword))) {
+    return registerFailure(record);
+  }
+  const check = validateUsernameRules(newUsername);
+  if (!check.ok) return check;
+  await saveLockRecord({
+    ...record,
+    username: String(newUsername).trim(),
+    updatedAt: new Date().toISOString(),
+  });
+  return { ok: true, record: await lockSummary() };
+}
+
+/** Destroy the local profile. Requires the current password. */
+export async function removeLock({ currentPassword }) {
+  const record = await getLockRecord();
+  if (!record?.passwordHash) return { ok: true };
+  if (!(await checkPasswordAgainst(record, currentPassword))) {
+    return registerFailure(record);
+  }
+  await clearLockRecord();
+  return { ok: true };
+}

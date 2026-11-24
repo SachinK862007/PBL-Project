@@ -1,0 +1,219 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("/assets/fonts/SpaceGrotesk.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DM Sans";
+  src: url("/assets/fonts/DMSans.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/assets/fonts/GeistMono.woff2") format("woff2");
+  font-display: swap;
+}
+
+@layer base {
+  :root {
+    --font-display: "Space Grotesk";
+    --font-body: "DM Sans";
+    --font-mono: "Geist Mono";
+    --radius: 0.875rem;
+
+    /* Dark-navy-first system: the light map mirrors the same hues so any
+       stray light surface still reads as the same product. */
+    --background: 0.19 0.028 262;
+    --foreground: 0.965 0.008 250;
+    --card: 0.238 0.032 263;
+    --card-foreground: 0.965 0.008 250;
+    --popover: 0.262 0.034 263;
+    --popover-foreground: 0.965 0.008 250;
+
+    --primary: 0.62 0.185 258;
+    --primary-foreground: 0.99 0.005 250;
+
+    --secondary: 0.3 0.032 263;
+    --secondary-foreground: 0.92 0.012 252;
+    --muted: 0.29 0.026 263;
+    --muted-foreground: 0.72 0.022 255;
+
+    --accent: 0.66 0.155 252;
+    --accent-foreground: 0.17 0.03 262;
+
+    --destructive: 0.62 0.205 22;
+    --destructive-foreground: 0.99 0.005 250;
+
+    --success: 0.74 0.155 158;
+    --success-foreground: 0.17 0.03 262;
+    --warning: 0.79 0.145 78;
+    --warning-foreground: 0.19 0.04 78;
+
+    --border: 0.34 0.028 263;
+    --input: 0.36 0.03 263;
+    --ring: 0.62 0.185 258;
+
+    --chart-1: 0.62 0.185 258;
+    --chart-2: 0.74 0.155 158;
+    --chart-3: 0.79 0.145 78;
+    --chart-4: 0.62 0.205 22;
+    --chart-5: 0.66 0.155 252;
+
+    --sidebar: 0.215 0.03 263;
+    --sidebar-foreground: 0.965 0.008 250;
+    --sidebar-primary: 0.62 0.185 258;
+    --sidebar-primary-foreground: 0.99 0.005 250;
+    --sidebar-accent: 0.3 0.032 263;
+    --sidebar-accent-foreground: 0.92 0.012 252;
+    --sidebar-border: 0.34 0.028 263;
+    --sidebar-ring: 0.62 0.185 258;
+
+    /* Extended tokens */
+    --surface-raised: 0.268 0.034 263;
+    --surface-sunken: 0.165 0.026 262;
+    --gradient-primary: linear-gradient(
+      135deg,
+      oklch(0.66 0.19 258),
+      oklch(0.58 0.17 268)
+    );
+    --gradient-gauge: linear-gradient(
+      90deg,
+      oklch(0.62 0.185 258),
+      oklch(0.74 0.155 158)
+    );
+    --gradient-panel: linear-gradient(
+      180deg,
+      oklch(0.262 0.034 263 / 0.9),
+      oklch(0.225 0.03 263 / 0.9)
+    );
+  }
+
+  .dark {
+    --background: 0.155 0.026 262;
+    --foreground: 0.965 0.008 250;
+    --card: 0.215 0.03 263;
+    --card-foreground: 0.965 0.008 250;
+    --popover: 0.245 0.032 263;
+    --popover-foreground: 0.965 0.008 250;
+
+    --primary: 0.64 0.185 258;
+    --primary-foreground: 0.99 0.005 250;
+
+    --secondary: 0.275 0.03 263;
+    --secondary-foreground: 0.9 0.012 252;
+    --muted: 0.27 0.026 263;
+    --muted-foreground: 0.7 0.022 255;
+
+    --accent: 0.68 0.15 252;
+    --accent-foreground: 0.15 0.028 262;
+
+    --destructive: 0.63 0.2 22;
+    --destructive-foreground: 0.99 0.005 250;
+
+    --success: 0.76 0.155 158;
+    --success-foreground: 0.15 0.028 262;
+    --warning: 0.81 0.145 78;
+    --warning-foreground: 0.15 0.028 262;
+
+    --border: 0.315 0.026 263;
+    --input: 0.34 0.028 263;
+    --ring: 0.64 0.185 258;
+
+    --chart-1: 0.64 0.185 258;
+    --chart-2: 0.76 0.155 158;
+    --chart-3: 0.81 0.145 78;
+    --chart-4: 0.63 0.2 22;
+    --chart-5: 0.68 0.15 252;
+
+    --sidebar: 0.19 0.028 262;
+    --sidebar-foreground: 0.965 0.008 250;
+    --sidebar-primary: 0.64 0.185 258;
+    --sidebar-primary-foreground: 0.99 0.005 250;
+    --sidebar-accent: 0.275 0.03 263;
+    --sidebar-accent-foreground: 0.9 0.012 252;
+    --sidebar-border: 0.315 0.026 263;
+    --sidebar-ring: 0.64 0.185 258;
+
+    --surface-raised: 0.25 0.032 263;
+    --surface-sunken: 0.135 0.024 262;
+  }
+
+  * {
+    @apply border-border;
+  }
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground font-body antialiased;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display tracking-tight;
+  }
+}
+
+@layer utilities {
+  .transition-smooth {
+    transition-property: color, background-color, border-color,
+      text-decoration-color, fill, stroke, outline-color, opacity, box-shadow,
+      transform, filter, backdrop-filter;
+    transition-duration: 0.3s;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .bg-gradient-primary {
+    background-image: var(--gradient-primary);
+  }
+
+  .bg-gradient-panel {
+    background-image: var(--gradient-panel);
+  }
+
+  .text-gradient-primary {
+    background-image: var(--gradient-primary);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Ambient popup atmosphere: soft blue light pool behind the score gauge. */
+  .bg-ambient {
+    background-image: radial-gradient(
+        120% 80% at 50% -10%,
+        oklch(0.64 0.185 258 / 0.16),
+        transparent 60%
+      ),
+      radial-gradient(
+        90% 60% at 100% 100%,
+        oklch(0.76 0.155 158 / 0.07),
+        transparent 65%
+      );
+  }
+
+  .surface-raised {
+    background-color: oklch(var(--surface-raised));
+  }
+
+  .surface-sunken {
+    background-color: oklch(var(--surface-sunken));
+  }
+
+  .ring-gauge {
+    stroke: oklch(var(--border));
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

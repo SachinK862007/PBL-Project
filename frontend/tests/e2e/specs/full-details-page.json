@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "spec": {
+    "id": "full-details-page",
+    "kind": "interactive",
+    "goal": "Full Details opens a full-screen desktop page with every detail and its controls respond, and back returns to the popup",
+    "requirementIndexes": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "acceptanceCriteriaIndexes": [
+      3,
+      4,
+      5
+    ],
+    "steps": [
+      "Open the app",
+      "Press Full Details",
+      "Toggle the protection switch on the details page",
+      "Press Clear history and confirm",
+      "Press Back to popup"
+    ],
+    "checks": [
+      {
+        "afterStep": 0,
+        "expectText": "Protection"
+      },
+      {
+        "afterStep": 1,
+        "expectText": "Detection signals"
+      },
+      {
+        "afterStep": 1,
+        "expectText": "Scan history"
+      },
+      {
+        "afterStep": 1,
+        "expectText": "Privacy"
+      },
+      {
+        "afterStep": 1,
+        "expectText": "Protection lock"
+      },
+      {
+        "afterStep": 2,
+        "expectText": "Protection"
+      },
+      {
+        "afterStep": 3,
+        "expectText": "Scan history"
+      },
+      {
+        "afterStep": 4,
+        "expectText": "Protection"
+      }
+    ]
+  }
+}

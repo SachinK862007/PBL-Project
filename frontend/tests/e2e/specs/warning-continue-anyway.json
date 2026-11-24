@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "spec": {
+    "id": "warning-continue-anyway",
+    "kind": "interactive",
+    "goal": "The Warning screen shows detected reasons, Continue Anyway asks for confirmation, and Go Back to Safety returns Home",
+    "requirementIndexes": [],
+    "acceptanceCriteriaIndexes": [],
+    "steps": [
+      "Open the Home screen",
+      "Open the high-risk warning demo",
+      "Press Continue Anyway",
+      "Close the confirmation dialog",
+      "Press Go Back to Safety"
+    ],
+    "checks": [
+      {
+        "afterStep": 0,
+        "expectText": "Current site"
+      },
+      {
+        "afterStep": 1,
+        "expectText": "High Risk"
+      },
+      {
+        "afterStep": 1,
+        "expectText": "Go Back to Safety"
+      },
+      {
+        "afterStep": 2,
+        "expectText": "Continue"
+      },
+      {
+        "afterStep": 3,
+        "expectText": "Go Back to Safety"
+      },
+      {
+        "afterStep": 4,
+        "expectText": "Current site"
+      }
+    ]
+  }
+}

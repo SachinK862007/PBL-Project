@@ -1,0 +1,66 @@
+{
+  "version": "synthetic-rf-v1",
+  "algorithm": "RandomForestClassifier",
+  "n_estimators": 220,
+  "features": [
+    "url_length",
+    "host_length",
+    "path_length",
+    "query_length",
+    "num_dots_host",
+    "subdomain_depth",
+    "num_hyphens_host",
+    "num_digits_host",
+    "digit_ratio_host",
+    "host_entropy",
+    "path_entropy",
+    "has_ip_host",
+    "has_at_symbol",
+    "has_explicit_port",
+    "is_https",
+    "has_punycode",
+    "has_non_ascii",
+    "suspicious_tld",
+    "suspicious_keyword_host",
+    "num_query_params",
+    "encoded_char_count",
+    "brand_lookalike",
+    "brand_token_outside_domain",
+    "is_url_shortener",
+    "tld_length",
+    "host_label_count"
+  ],
+  "dataset": "synthetic-template-generated (ml_training/dataset.py)",
+  "trained_at": "2026-11-24T14:01:41.067129+00:00",
+  "sha256": "0860eb2b81c08237dc3440497e33c4c916dd27d7094300b49ce9ee62643affa8",
+  "metrics": {
+    "accuracy": 0.9938,
+    "precision": 0.987,
+    "recall": 1.0,
+    "f1": 0.9935,
+    "false_positive_rate": 0.0117,
+    "false_negative_rate": 0.0,
+    "confusion_matrix": {
+      "labels": [
+        "benign(0)",
+        "phishing(1)"
+      ],
+      "matrix": [
+        [
+          760,
+          9
+        ],
+        [
+          0,
+          683
+        ]
+      ],
+      "true_negative": 760,
+      "false_positive": 9,
+      "false_negative": 0,
+      "true_positive": 683,
+      "n": 1452
+    }
+  },
+  "caveat": "Trained on synthetic URLs generated from templates. These metrics describe separation of the generated patterns only and must not be reported as real-world phishing detection accuracy."
+}

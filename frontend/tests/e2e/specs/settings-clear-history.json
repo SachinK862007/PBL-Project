@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "spec": {
+    "id": "settings-clear-history",
+    "kind": "interactive",
+    "goal": "Full Details settings respond to toggles and clearing history empties the Logs list with an empty state",
+    "requirementIndexes": [],
+    "acceptanceCriteriaIndexes": [],
+    "steps": [
+      "Open the Settings screen",
+      "Turn the Real-time scanning switch off",
+      "Open the Home screen",
+      "Open the Settings screen",
+      "Clear the scan history and confirm",
+      "Open the Logs screen"
+    ],
+    "checks": [
+      {
+        "afterStep": 0,
+        "expectText": "Privacy"
+      },
+      {
+        "afterStep": 0,
+        "expectText": "Protection lock"
+      },
+      {
+        "afterStep": 1,
+        "expectText": "Real-time scanning"
+      },
+      {
+        "afterStep": 2,
+        "expectText": "Current site"
+      },
+      {
+        "afterStep": 3,
+        "expectText": "Privacy"
+      },
+      {
+        "afterStep": 4,
+        "expectText": "History is empty"
+      },
+      {
+        "afterStep": 5,
+        "expectText": "No scans yet"
+      }
+    ]
+  }
+}

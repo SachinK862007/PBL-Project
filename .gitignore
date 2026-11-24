@@ -1,0 +1,81 @@
+# ---------------------------------------------------------------------------
+# SecureBrowse — local-first Chrome extension + Python detection engine
+# ---------------------------------------------------------------------------
+
+# Python virtual environment (never commit; recreate with scripts/setup_windows.ps1)
+.venv/
+venv/
+env/
+
+# Python bytecode / caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Build output
+build/
+dist/
+*.spec.bak
+extension.zip
+
+# ---------------------------------------------------------------------------
+# Secrets and private material — must never be committed
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+logs/
+*.log
+
+# Private / raw datasets and anything derived from them
+data/private/
+data/raw/
+data/processed/
+local_models/
+profile/
+
+# Local databases (IndexedDB exports, SQLite scratch files)
+*.sqlite3
+*.db
+*.db-journal
+
+# Scratch files from local runs, test harnesses and temporary logs
+.tmp/
+
+# Machine-specific native-messaging manifests and local install state
+native_host_manifest.generated.json
+scripts/.native-host-state.json
+*.local.json
+private/
+
+# ---------------------------------------------------------------------------
+# OS / editor noise
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# ---------------------------------------------------------------------------
+# Reference repositories cloned for study (read-only, not part of SecureBrowse)
+# ---------------------------------------------------------------------------
+REF/
+
+# ---------------------------------------------------------------------------
+# Notes on what IS committed on purpose:
+#   python_engine/models/*.joblib  — trained locally from synthetic, openly
+#                                    generated data (see THIRD_PARTY_NOTICES.md)
+#   extension/data/local_blocklist.json — hand-written sample indicators, not a
+#                                    copy of any third-party feed
+# ---------------------------------------------------------------------------

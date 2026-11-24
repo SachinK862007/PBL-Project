@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "description": "Local blocklist for SecureBrowse. Entries are matched exactly against the host and its registrable domain — never by substring. Every entry below is a reserved .test name or an intentionally synthetic example; no third-party feed content is included. Add your own confirmed indicators here. Removing an entry from this file and reloading the native host takes effect immediately.",
+  "schema": {
+    "host": "domain or hostname to block (no scheme, no path)",
+    "reason": "short human explanation shown to the user",
+    "source": "where the indicator came from (e.g. 'manual', 'sample')",
+    "added_at": "ISO-8601 date"
+  },
+  "blocklist": [
+    {
+      "host": "secure-bank-login.test",
+      "reason": "Sample indicator: credential-harvesting lookalike of a bank login page.",
+      "source": "sample",
+      "added_at": "2026-11-24"
+    },
+    {
+      "host": "paypa1-verify.test",
+      "reason": "Sample indicator: PayPal lookalike used in a synthetic phishing test.",
+      "source": "sample",
+      "added_at": "2026-11-24"
+    },
+    {
+      "host": "account-verify-support.test",
+      "reason": "Sample indicator: fake account-recovery page requesting one-time codes.",
+      "source": "sample",
+      "added_at": "2026-11-24"
+    },
+    {
+      "host": "free-gift-cards.test",
+      "reason": "Sample indicator: giveaway scam requesting payment details.",
+      "source": "sample",
+      "added_at": "2026-11-24"
+    }
+  ]
+}

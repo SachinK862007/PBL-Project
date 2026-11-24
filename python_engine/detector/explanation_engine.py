@@ -1,0 +1,263 @@
+"""Turns findings into human explanations, evidence and advice.
+
+Only observed data goes into the output. There is no certificate lookup, no
+reputation service and no screenshot — so none of those can appear as evidence.
+"""
+
+from __future__ import annotations
+
+from .brand_detector import official_candidates
+from .heuristic_engine import Finding
+from .risk_scorer import (
+    LEVEL_CAUTION,
+    LEVEL_HIGH,
+    LEVEL_LOW,
+    LEVEL_UNAVAILABLE,
+    ScoreResult,
+)
+from .url_normalizer import punycode_to_unicode, redact_for_storage
+
+RECOMMENDATIONS = {
+    LEVEL_LOW: (
+        "No strong risk indicators were found in this address. That is not a guarantee of "
+        "safety — stay alert for requests for passwords, payment details or one-time codes."
+    ),
+    LEVEL_CAUTION: (
+        "Treat this link with caution. Do not enter passwords, payment details or verification "
+        "codes until you can confirm the site is genuine, and prefer typing the address yourself."
+    ),
+    LEVEL_HIGH: (
+        "Do not enter any personal, financial or login information on this site. Close the tab "
+        "and reach the organisation through an address you already trust."
+    ),
+    LEVEL_UNAVAILABLE: (
+        "SecureBrowse could not complete an analysis, so no safety claim is made. Treat the "
+        "address as unverified and avoid entering sensitive information."
+    ),
+}
+
+TONE_ORDER = {"destructive": 0, "warning": 1, "info": 2, "success": 3}
+
+
+def build_summary(domain: str, score: ScoreResult, findings: list[Finding]) -> str:
+    """One-sentence explanation of the classification."""
+    negatives = [f for f in findings if f.penalty > 0]
+    severe = [f for f in negatives if f.penalty >= 12]
+
+    if score.level == LEVEL_UNAVAILABLE:
+        return "Analysis did not complete, so no risk level is reported for this address."
+    if score.blocklisted:
+        return f"{domain} matches an entry in your local blocklist and is treated as a known threat."
+    if score.level == LEVEL_HIGH:
+        if severe:
+            return (
+                f"{domain} shows {len(negatives)} risk indicator(s), including "
+                f"{severe[0].label.lower()}, which points to a likely phishing attempt."
+            )
+        return f"{domain} shows {len(negatives)} risk indicator(s) that together suggest a high risk."
+    if score.level == LEVEL_CAUTION:
+        if negatives:
+            return (
+                f"{domain} is not clearly malicious, but {len(negatives)} indicator(s) — "
+                f"starting with {negatives[0].label.lower()} — warrant caution."
+            )
+        return f"{domain} is on your local allowlist, so the level is held at Caution."
+    if negatives:
+        return (
+            f"{domain} looks low risk: only minor observations were recorded "
+            f"({negatives[0].label.lower()}) and none are strong phishing signals."
+        )
+    return (
+        f"{domain} shows no structural phishing indicators in the address itself. "
+        "This is not a verdict that the site is safe."
+    )
+
+
+def build_reasons(findings: list[Finding], limit: int = 12) -> list[dict]:
+    """Ranked detection reasons with the evidence that triggered each one."""
+    ranked = sorted(
+        findings,
+        key=lambda f: (TONE_ORDER.get(f.tone, 4), -f.penalty, f.label),
+    )
+    reasons: list[dict] = []
+    for finding in ranked[:limit]:
+        reasons.append(
+            {
+                "id": finding.id,
+                "label": finding.label,
+                "detail": finding.detail,
+                "tone": finding.tone,
+                "weight": finding.penalty or finding.bonus,
+                "evidence": finding.evidence,
+            }
+        )
+    return reasons
+
+
+def _tone_for(penalty: int) -> str:
+    if penalty >= 12:
+        return "destructive"
+    if penalty > 0:
+        return "warning"
+    return "success"
+
+
+def build_signals(
+    *,
+    scheme: str,
+    host: str,
+    registrable: str,
+    findings: list[Finding],
+    page_signals: dict | None,
+    ml_available: bool,
+) -> list[dict]:
+    """Three UI signal cards, each built from actual observations."""
+    by_id = {finding.id: finding for finding in findings}
+
+    # --- Transport ---------------------------------------------------------
+    if scheme == "https":
+        transport = {
+            "id": "transport",
+            "label": "Connection",
+            "detail": "Address uses https. Certificate not verified by SecureBrowse.",
+            "tone": "info",
+        }
+    elif scheme == "http":
+        transport = {
+            "id": "transport",
+            "label": "Connection",
+            "detail": "Address uses plain http — no transport encryption.",
+            "tone": "warning",
+        }
+    else:
+        transport = {
+            "id": "transport",
+            "label": "Connection",
+            "detail": f"Scheme “{scheme}” — not a normal website address.",
+            "tone": "warning",
+        }
+
+    # --- Domain identity ---------------------------------------------------
+    identity_penalty = sum(
+        by_id[key].penalty
+        for key in ("H002", "H003", "H004", "H009", "H010", "H014", "H008")
+        if key in by_id
+    )
+    identity_detail_parts: list[str] = []
+    for key in ("H003", "H009", "H010", "H002", "H008"):
+        if key in by_id:
+            identity_detail_parts.append(by_id[key].label)
+    identity = {
+        "id": "identity",
+        "label": "Domain identity",
+        "detail": (
+            "Indicators: " + ", ".join(identity_detail_parts)
+            if identity_detail_parts
+            else f"No impersonation indicators in “{registrable or host}”."
+        ),
+        "tone": _tone_for(identity_penalty),
+    }
+
+    # --- URL structure -----------------------------------------------------
+    structure_penalty = sum(
+        by_id[key].penalty
+        for key in ("H005", "H006", "H007", "H012", "H013", "H015", "H016", "H017", "H018", "H020", "H021", "H022")
+        if key in by_id
+    )
+    structure_labels = [
+        by_id[key].label
+        for key in ("H005", "H006", "H007", "H013", "H015", "H017", "H012", "H020", "H021", "H022")
+        if key in by_id
+    ]
+    structure = {
+        "id": "structure",
+        "label": "URL structure",
+        "detail": (
+            "Indicators: " + ", ".join(structure_labels)
+            if structure_labels
+            else "No structural red flags (length, encoding, keywords, port)."
+        ),
+        "tone": _tone_for(structure_penalty),
+    }
+
+    # --- Page signals ------------------------------------------------------
+    if page_signals and page_signals.get("observed"):
+        page_bits: list[str] = []
+        if page_signals.get("has_password_field"):
+            page_bits.append("password field")
+        if page_signals.get("external_form_action"):
+            page_bits.append("form posts to another domain")
+        if page_signals.get("cross_host_iframes"):
+            page_bits.append("cross-host frames")
+        page_signal = {
+            "id": "page",
+            "label": "Page signals",
+            "detail": "Observed: " + ", ".join(page_bits) if page_bits else "No notable page signals.",
+            "tone": "warning" if page_bits else "success",
+        }
+    else:
+        page_signal = {
+            "id": "page",
+            "label": "Page signals",
+            "detail": "Not collected for this address (no page was loaded).",
+            "tone": "info",
+        }
+
+    ml_signal = {
+        "id": "model",
+        "label": "Local model",
+        "detail": (
+            "Model prediction applied." if ml_available else "Model unavailable — heuristics only."
+        ),
+        "tone": "info" if ml_available else "warning",
+    }
+
+    return [transport, identity, structure, page_signal, ml_signal]
+
+
+def build_explanation(
+    *,
+    domain: str,
+    score: ScoreResult,
+    findings: list[Finding],
+    page_signals: dict | None,
+    scheme: str,
+    host: str,
+    registrable: str,
+    ml_available: bool,
+    blocklist_reason: str | None = None,
+) -> dict:
+    """Full explanation payload consumed by the popup, warning page and logs."""
+    blockers = [f for f in findings if f.penalty >= 12]
+    return {
+        "summary": build_summary(domain, score, findings),
+        "reasons": build_reasons(findings),
+        "signals": build_signals(
+            scheme=scheme,
+            host=host,
+            registrable=registrable,
+            findings=findings,
+            page_signals=page_signals,
+            ml_available=ml_available,
+        ),
+        "recommendation": RECOMMENDATIONS.get(score.level, RECOMMENDATIONS[LEVEL_CAUTION]),
+        "why_blocked": (
+            blocklist_reason
+            if blocklist_reason
+            else (
+                "SecureBrowse stopped this navigation because the local analysis weighted "
+                "several high-severity indicators as a likely phishing attempt."
+                if score.level == LEVEL_HIGH
+                else None
+            )
+        ),
+        "critical_reasons": [f.label for f in blockers],
+        "limitations": [
+            "The score is a weighted indicator index, not a calibrated probability.",
+            "TLS certificates, domain age and reputation are not checked — SecureBrowse makes no network requests.",
+            "A low score does not prove a website is safe.",
+        ],
+        "redacted_url": redact_for_storage(host),
+        "official_candidates": official_candidates(host),
+        "display_host": punycode_to_unicode(host),
+    }

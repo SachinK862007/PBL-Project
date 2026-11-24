@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "spec": {
+    "id": "scan-url-result",
+    "kind": "interactive",
+    "goal": "Scanning a URL shows a simulated result with score, risk level, warning signs and a recommendation, and the scan is added to Logs",
+    "requirementIndexes": [],
+    "acceptanceCriteriaIndexes": [],
+    "steps": [
+      "Open the Scan screen",
+      "Scan the URL http://paypa1-secure-login.verify-account.top",
+      "Open the Logs screen"
+    ],
+    "checks": [
+      {
+        "afterStep": 0,
+        "expectText": "Scan"
+      },
+      {
+        "afterStep": 1,
+        "expectText": "High Risk"
+      },
+      {
+        "afterStep": 1,
+        "expectText": "Recommendation"
+      },
+      {
+        "afterStep": 2,
+        "expectText": "paypa1-secure-login.verify-account.top"
+      }
+    ]
+  }
+}
