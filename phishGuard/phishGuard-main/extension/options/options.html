@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PhishGuard Settings</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Smooch+Sans:wght@100..900&family=Unica+One&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #000000;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --text-primary: #ffffff;
+            --text-secondary: #aaaaaa;
+            --accent: #ffffff;
+            --accent-text: #000000;
+            --success: #00e676;
+        }
+
+        body {
+            font-family: 'Smooch Sans', sans-serif;
+            padding: 40px 20px;
+            max-width: 600px;
+            margin: 0 auto;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+        }
+
+        .header {
+            margin-bottom: 30px;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 15px;
+        }
+
+        h1 {
+            color: var(--text-primary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+            font-size: 48px;
+            margin-top: 0;
+        }
+
+        .setting-group {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            padding: 25px;
+            margin-bottom: 25px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .setting-group h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 24px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 10px;
+        }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .setting-row label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 22px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            flex-grow: 1;
+        }
+
+        .setting-row select,
+        .setting-row input[type="text"],
+        .setting-row input[type="url"] {
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.5);
+            color: var(--text-primary);
+            width: 250px;
+            font-family: 'Smooch Sans', sans-serif;
+            border-radius: 0;
+            outline: none;
+            font-size: 18px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .setting-row select {
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 16px;
+            padding-right: 40px;
+            cursor: pointer;
+        }
+
+        .setting-row select option {
+            background: var(--bg-dark);
+            color: var(--text-primary);
+        }
+        
+        .setting-row select:focus,
+        .setting-row input[type="text"]:focus,
+        .setting-row input[type="url"]:focus {
+            border-color: var(--accent);
+        }
+
+        .setting-row input[type="checkbox"] {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 1px solid var(--glass-border);
+            background: rgba(0,0,0,0.5);
+            cursor: pointer;
+            border-radius: 0;
+            position: relative;
+        }
+        
+        .setting-row input[type="checkbox"]:checked {
+            background: var(--accent);
+        }
+        
+        .setting-row input[type="checkbox"]:checked::after {
+            content: '';
+            position: absolute;
+            left: 6px;
+            top: 2px;
+            width: 5px;
+            height: 10px;
+            border: solid var(--accent-text);
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        .help-text {
+            font-size: 18px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            margin-bottom: 0;
+            line-height: 1.5;
+        }
+
+        .btn {
+            background-color: var(--accent);
+            color: var(--accent-text);
+            border: 1px solid var(--accent);
+            padding: 15px 20px;
+            cursor: pointer;
+            font-weight: 700;
+            width: 100%;
+            font-family: 'Smooch Sans', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 20px;
+            border-radius: 0;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background-color: #cccccc;
+            border-color: #cccccc;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            color: var(--text-secondary);
+        }
+        
+        .btn-outline:hover {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-primary);
+            border-color: rgba(255,255,255,0.4);
+        }
+
+        .toast {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: var(--bg-dark);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.8);
+            border: 1px solid var(--success);
+            color: var(--success);
+            padding: 15px 30px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 20px;
+            font-family: 'Smooch Sans', sans-serif;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.4s ease;
+            z-index: 1000;
+            opacity: 0;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* Modal Overlay */
+        .hidden {
+            display: none !important;
+        }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        .modal-content {
+            background: var(--bg-dark);
+            border: 1px solid var(--glass-border);
+            padding: 30px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+        .modal-content h3 {
+            margin-top: 0;
+            text-transform: uppercase;
+            font-size: 28px;
+            letter-spacing: 2px;
+            color: var(--text-primary);
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 10px;
+        }
+        .modal-content p {
+            font-size: 20px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin-bottom: 25px;
+        }
+        .modal-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>PhishGuard Settings</h1>
+    </div>
+
+    <div class="setting-group">
+        <h3>Server Configuration</h3>
+        <div class="setting-row">
+            <label for="backend-url">Backend Server URL:</label>
+            <input type="url" id="backend-url" placeholder="https://phishguard-h92c.onrender.com">
+        </div>
+        <p class="help-text">The URL of your PhishGuard API (e.g., https://api.yourdomain.com).</p>
+    </div>
+
+    <div class="setting-group">
+        <h3>Privacy & Intelligence</h3>
+        <div class="setting-row">
+            <label for="privacy-mode">Threat Intelligence:</label>
+            <select id="privacy-mode">
+                <option value="local_only">ML & Heuristics Only</option>
+                <option value="local_online">ML + Online Intelligence</option>
+            </select>
+        </div>
+        <p class="help-text">"Local Only" prevents the backend from sharing the URL with 3rd-party intelligence
+            providers (like Google Safe Browsing).</p>
+    </div>
+
+    <div class="setting-group">
+        <h3>Data Minimization</h3>
+        <div class="setting-row">
+            <label for="active-scanning">Active Scanning:</label>
+            <input type="checkbox" id="active-scanning">
+        </div>
+        <p class="help-text">If disabled, the extension will NOT automatically scan pages you visit. You must click the
+            extension icon to scan manually.</p>
+
+        <div class="setting-row" style="margin-top: 20px;">
+            <label for="telemetry">Telemetry & Logging:</label>
+            <input type="checkbox" id="telemetry">
+        </div>
+        <p class="help-text">Allow the backend to anonymously store queried URLs to improve the detection model over
+            time.</p>
+    </div>
+
+    <button id="save-btn" class="btn">Save Settings</button>
+    <div id="toast" class="toast">Settings Successfully Saved</div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="custom-confirm-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h3 id="modal-title">Confirm</h3>
+            <p id="modal-text">Are you sure?</p>
+            <div class="modal-actions">
+                <button id="modal-btn-yes" class="btn">Yes, Enable</button>
+                <button id="modal-btn-no" class="btn btn-outline">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../config.js"></script>
+    <script src="options.js"></script>
+</body>
+</html>
