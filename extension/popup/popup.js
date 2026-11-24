@@ -752,7 +752,10 @@ function wire() {
   });
 
   $('open-details').addEventListener('click', () => {
-    chrome.tabs.create({ url: chrome.runtime.getURL('details/details.html') });
+    // Details opens in its own tab, so the tab being inspected has to travel
+    // with the URL; otherwise the page would describe itself.
+    const query = state.tabId != null ? `?tab=${state.tabId}` : '';
+    chrome.tabs.create({ url: chrome.runtime.getURL(`details/details.html${query}`) });
   });
   $('open-settings').addEventListener('click', () => {
     chrome.tabs.create({ url: chrome.runtime.getURL('details/details.html#lock') });

@@ -94,8 +94,23 @@ function setBanner(node, kind, text) {
 /* ------------------------------------------------------------------- hero */
 
 async function renderHero() {
+  // This page is itself a tab, so the active tab is usually this page. Prefer
+  // the tab id handed over by the popup, then fall back to the active tab.
+  const requested = Number(new URLSearchParams(window.location.search).get('tab'));
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const response = await send({ type: 'sb:getState', tabId: tab?.id ?? null });
+  const tabIds = [Number.isInteger(requested) && requested > 0 ? requested : null, tab?.id ?? null].filter(
+    (id, index, all) => id != null && all.indexOf(id) === index,
+  );
+
+  let response = null;
+  for (const tabId of tabIds) {
+    const attempt = await send({ type: 'sb:getState', tabId });
+    response ??= attempt;
+    if (attempt?.ok && attempt.state?.result) {
+      response = attempt;
+      break;
+    }
+  }
   state.tabState = response?.ok ? response.state : null;
   const result = state.tabState?.result || null;
 
