@@ -57,10 +57,12 @@ Then reload the extension on `chrome://extensions`.
 1. Open any normal website (e.g. `https://wikipedia.org`).
 2. Click the shield → **Home** should show the domain, a score and signals.
 3. "Python engine" should read **Connected** and "ML model" **Random Forest ready**.
-4. Open **Scan URL**, paste `https://paypa1-verify.test/login`, press **Scan now**.
-   You should get **High Risk** with "Brand lookalike" and a blocklist match.
-5. Open **Full Details** → **Local protection lock** → create a username, password
-   and PIN. Then visit `http://192.0.2.55/webscr` to see the warning page.
+4. Open **Full Details → URL Scanner**, paste `https://paypa1-verify.test/login`,
+   press **Scan now**. You should get **High Risk** from the brand-lookalike
+   heuristics. (The shipped blocklist is empty by default, so there is no
+   blocklist match until you add an entry yourself.)
+5. Open **Full Details → Local Account & Security** → create a username, password
+   and secret key. Then visit `http://192.0.2.55/webscr` to see the warning page.
 
 ## 5. Run the tests
 
@@ -181,5 +183,5 @@ project files stay where they are.
 - Five failed unlock attempts start an escalating cooldown (60 s → 5 min). This is
   stored locally, survives a browser restart, and exists to slow brute force.
 - Forgetting the password means removing the profile (requires the password) or
-  deleting local data from **Full Details → Data management**. There is no
+  deleting local data from **Full Details → Privacy & Data**. There is no
   recovery path by design: no server holds a copy.

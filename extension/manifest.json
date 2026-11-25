@@ -58,7 +58,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["warning/warning.html", "details/details.html", "assets/icons/*.png"],
+      "resources": ["warning/warning.html", "assets/icons/*.png"],
       "matches": ["<all_urls>"]
     }
   ],

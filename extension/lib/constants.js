@@ -48,10 +48,14 @@ export const EVENT_TYPE = Object.freeze({
   WARNING: 'WARNING_DISPLAYED',
   SCANNED: 'MANUALLY_SCANNED',
   OVERRIDE: 'USER_OVERRIDE',
+  OVERRIDE_DENIED: 'OVERRIDE_DENIED',
+  PROTECTION_ON: 'PROTECTION_ENABLED',
+  PROTECTION_OFF: 'PROTECTION_DISABLED',
   FAILED: 'ANALYSIS_FAILED',
 });
 
 export const DEFAULT_SETTINGS = Object.freeze({
+  theme: 'light',
   protectionEnabled: true,
   blockHighRisk: true,
   warnCaution: true,

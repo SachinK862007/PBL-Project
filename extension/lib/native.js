@@ -137,7 +137,9 @@ export function analyzeBatch(urls) {
 }
 
 export function ping() {
-  return request(MESSAGE.PING, {}, 1200);
+  // The packaged one-file host can take a few seconds to start on a cold
+  // profile, so the health check gets a wider budget than a warm scan.
+  return request(MESSAGE.PING, {}, 5000);
 }
 
 export function engineStatus() {

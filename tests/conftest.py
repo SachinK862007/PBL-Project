@@ -6,6 +6,7 @@ network access, no real malicious URLs, and no live browser required.
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -14,6 +15,10 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+# Sample threat indicators live only in the test fixtures. Production lists in
+# extension/data ship empty, so a fixture can never become a live block entry.
+os.environ.setdefault("SECUREBROWSE_DATA_DIR", str(ROOT / "tests" / "fixtures" / "data"))
 
 
 @pytest.fixture(scope="session")

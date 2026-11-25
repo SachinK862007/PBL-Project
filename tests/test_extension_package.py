@@ -83,6 +83,8 @@ def test_icon_files_are_real_pngs(manifest):
         "lib/lock.js",
         "lib/native.js",
         "lib/url.js",
+        "lib/theme.js",
+        "assets/theme.css",
         "data/local_blocklist.json",
         "data/local_allowlist.json",
         "assets/fonts/DMSans.woff2",
@@ -110,14 +112,18 @@ def test_content_scripts_declared(manifest):
     assert "http://*/*" in analyzer["matches"] and "https://*/*" in analyzer["matches"]
 
 
-def test_popup_has_three_tabs_and_footer_actions():
+def test_popup_is_compact_with_three_counters_and_navigation():
     html = (EXTENSION / "popup" / "popup.html").read_text(encoding="utf-8")
-    for tab in ("home", "scan", "logs"):
-        assert f'data-tab="{tab}"' in html
-        assert f'id="view-{tab}"' in html
-    assert 'id="open-details"' in html
-    assert 'id="open-settings"' in html
-    assert html.count('role="tab"') == 3
+    # One compact view: three genuine counters, the blocked one clickable.
+    assert 'id="stat-scans"' in html
+    assert 'id="stat-cautions"' in html
+    assert 'id="stat-blocked"' in html
+    assert 'id="stat-blocked-value"' in html
+    assert 'id="protection-switch"' in html
+    for element in ("open-details", "open-scanner", "open-activity"):
+        assert f'id="{element}"' in html
+    # The dashboard opens as a real tab, never inside the popup.
+    assert "details/details.html" not in html
 
 
 def test_badge_colours_defined_for_every_level():
@@ -135,27 +141,61 @@ def test_service_worker_sets_badge_and_reuses_action_api():
     assert "requestDomains" in source
 
 
-def test_warning_page_requires_password_and_pin():
+def test_warning_page_requires_password_and_secret_key():
     source = (EXTENSION / "warning" / "warning.js").read_text(encoding="utf-8")
     assert "verifyCredentials" in source
-    assert "w-pin-inputs" in source
+    assert 'id="w-secret"' in source or "w-secret" in source
     assert "blocklisted" in source
+    assert "sb:overrideDenied" in source
     html = (EXTENSION / "warning" / "warning.html").read_text(encoding="utf-8")
     assert "SecureBrowse Security Warning" in html
-    assert "Continue once" in html
-    assert "Back to safety" in html
+    # Exactly the three requested actions.
+    assert "Back to Search Page" in html
+    assert "Continue Anyway" in html
+    assert "Back to SecureBrowse" in html
 
 
-def test_details_page_implements_account_then_password_then_pin():
+def test_details_page_has_sidebar_sections_and_secret_key_account():
     html = (EXTENSION / "details" / "details.html").read_text(encoding="utf-8")
-    for element in ("wizard-username", "wizard-password", "pin-inputs", "wizard-create"):
+    # Sidebar navigation: the theme shortcut and Settings live in the footer,
+    # so Appearance and a separate Settings nav entry are not duplicated.
+    for section in (
+        "overview",
+        "blocked",
+        "scanner",
+        "activity",
+        "engine",
+        "account",
+        "privacy",
+        "about",
+    ):
+        assert f'data-section="{section}"' in html
+        assert f'data-panel="{section}"' in html
+    assert 'data-panel="settings"' in html
+    assert 'data-section="settings"' not in html
+    assert 'data-panel="appearance"' not in html
+    assert 'id="sidebar-theme"' in html
+    # One large master protection control, not two switches for the same thing.
+    assert html.count('id="overview-protection-switch"') == 1
+    assert 'id="protection-switch"' not in html
+    for element in ("acct-username", "acct-password", "acct-secret", "acct-secret-2", "acct-create"):
         assert f'id="{element}"' in html
+    for form in ("username", "password", "secret"):
+        assert f'data-account-form="{form}"' in html
+    assert 'data-account-form="reset"' not in html
+    assert 'id="account-remove"' in html
     js = (EXTENSION / "details" / "details.js").read_text(encoding="utf-8")
-    assert "createLock" in js
-    assert "changePassword" in js
-    assert "changePin" in js
-    for form in ("password", "pin", "username"):
-        assert f'data-open-form="{form}"' in html
+    for symbol in ("createLock", "changePassword", "changeSecretKey", "changeUsername"):
+        assert symbol in js
+    assert "resetAccount" not in js
+
+
+def test_production_lists_ship_no_sample_entries():
+    """Phase 2: sample indicators live only in tests/fixtures/data."""
+    blocklist = json.loads((EXTENSION / "data" / "local_blocklist.json").read_text(encoding="utf-8"))
+    allowlist = json.loads((EXTENSION / "data" / "local_allowlist.json").read_text(encoding="utf-8"))
+    assert blocklist["blocklist"] == []
+    assert allowlist["allowlist"] == []
 
 
 def test_lock_requires_current_password_before_change():

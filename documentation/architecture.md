@@ -102,20 +102,21 @@ The result object states `"score_kind": "indicator_index"` and
 ## 7. Local protection lock
 
 ```text
-create:  username ──► password (PBKDF2, 310k, 16-byte salt)
-                  └─► PIN      (PBKDF2, 210k, 16-byte salt)
+create:  username ──► password   (PBKDF2, 310k, 16-byte salt)
+                  └─► secret key (PBKDF2, 310k, 16-byte salt)
 
-override: username + password + PIN  → constant-time compare of all three
+override: username + password + secret key → constant-time compare of all three
           → 5 failures ⇒ 60 s cooldown, doubling to 5 min
           → success ⇒ SW issues a single-use grant keyed by scheme+host, 90 s
           → the grant is consumed by the next matching navigation
 ```
 
-Changing the password, the PIN or the username all require the **current
-password** first. A wrong username, password or PIN returns the same message, so
-the prompt gives no signal about which field was wrong.
+Changing the password, the secret key or the username all require the **current
+password** first. A wrong username, password or secret key returns the same
+message, so the prompt gives no signal about which field was wrong.
 
-Blocklist matches never render an override control at all.
+Blocklist matches keep the **Continue Anyway** action visible but disabled, and
+the service worker refuses an override grant for them.
 
 ## 8. Failure behaviour
 

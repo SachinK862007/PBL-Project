@@ -51,23 +51,24 @@ The full URL is redacted before it reaches storage: `https://site.example/login`
 is kept, `?token=abc` and `#section` are removed. Query strings frequently carry
 session tokens, so this is deliberate.
 
-## 4. Your local protection lock
+## 4. Your local account
 
-If you create a local profile, SecureBrowse stores:
+If you create a local account, SecureBrowse stores:
 
 - your chosen local username (plain text — it is a label, not a secret)
 - a random 16-byte salt and a PBKDF2-SHA256 verifier for the password
   (310 000 iterations)
-- a separate random salt and verifier for the PIN (210 000 iterations)
+- a separate random salt and verifier for the secret key (310 000 iterations)
 - timestamps and a failed-attempt counter
 
-Your password and PIN are **never** stored, never written to a log, and never
-sent to the Python engine. Chrome's own password manager and website logins are
-completely separate from this lock.
+Your password and secret key are **never** stored, never written to a log, and
+never sent to the Python engine. Turning protection off does not remove the
+account. Chrome's own password manager and website logins are completely
+separate from it.
 
 ## 5. Data you control
 
-In **Full Details → Data management** you can:
+In **Full Details → Privacy & Data** you can:
 
 - export a sanitised JSON copy of your security events
 - clear the security log

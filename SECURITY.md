@@ -56,8 +56,9 @@ against other people's installations.
 1. **No network capability in the detector.** No `socket`, `requests`,
    `urllib.request` or HTTP client is imported anywhere under
    `python_engine/detector`. This is enforced by `tests/test_privacy.py`.
-2. **No credential egress.** The password and PIN are verified in an extension
-   page with WebCrypto. They are never included in a message to the Python host.
+2. **No credential egress.** The password and secret key are verified in an
+   extension page with WebCrypto. They are never included in a message to the
+   Python host or written to the security log.
 3. **No plaintext secrets.** Only salted PBKDF2 verifiers are stored, compared in
    constant time.
 4. **Exact-match blocking.** `declarativeNetRequest` uses `requestDomains`

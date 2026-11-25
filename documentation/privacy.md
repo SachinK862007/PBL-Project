@@ -48,8 +48,8 @@ https://example.com/login
 
 ## 4. Credentials
 
-The password and PIN are verified with WebCrypto **inside the warning page**, an
-extension page. They are never placed in a `chrome.runtime.sendMessage` payload,
+The password and secret key are verified with WebCrypto **inside the warning
+page**, an extension page. They are never placed in a `chrome.runtime.sendMessage` payload,
 never posted to the native host, and never written to `sb.events`.
 
 Stored material for each factor: `{salt, iterations, hash}` — a PBKDF2-SHA256

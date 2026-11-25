@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>SecureBrowse — Security Warning</title>
+    <link rel="stylesheet" href="../assets/theme.css" />
     <link rel="stylesheet" href="../details/details.css" />
     <link rel="stylesheet" href="warning.css" />
   </head>
@@ -17,8 +18,8 @@
         <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
         <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
         <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
-        <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
         <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
       </defs>
     </svg>
 
@@ -46,7 +47,7 @@
 
           <div class="metrics">
             <div class="metric">
-              <p class="metric-value" id="w-level" style="color: oklch(var(--destructive))">High Risk</p>
+              <p class="metric-value" id="w-level">High Risk</p>
               <p class="metric-key">Risk level</p>
             </div>
             <div class="metric">
@@ -67,20 +68,21 @@
           <div id="w-lock-notice"></div>
 
           <div class="actions">
-            <button class="btn btn-primary" type="button" id="w-back" data-ocid="warning.back_to_safety.primary_button">
+            <button class="btn btn-primary btn-lg" type="button" id="w-back">
               <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield-check"/></svg>
-              Back to safety
+              Back to Search Page
             </button>
-            <div class="action-row">
-              <button class="btn btn-outline" type="button" id="w-details" data-ocid="warning.view_details">
-                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-alert"/></svg>
-                View detection details
-              </button>
-              <button class="btn btn-ghost" type="button" id="w-continue" data-ocid="warning.continue.open_modal_button" style="border-color: oklch(var(--border))">
-                Continue once
-              </button>
-            </div>
+            <button class="btn btn-outline btn-lg" type="button" id="w-continue">
+              Continue Anyway
+            </button>
+            <button class="btn btn-outline btn-lg" type="button" id="w-dashboard">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-grid"/></svg>
+              Back to SecureBrowse
+            </button>
           </div>
+          <p class="hint" id="w-continue-note"></p>
+
+          <button class="link-btn" type="button" id="w-details">View detection details</button>
 
           <div class="details-panel" id="w-details-panel" hidden>
             <p class="label">Supporting evidence</p>
@@ -96,7 +98,7 @@
           <form class="override-form" id="w-override-form" hidden novalidate>
             <div class="banner banner-warning">
               <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: 0 0 auto; margin-top: 1px"><use href="#i-lock"/></svg>
-              <span>Your local protection lock requires <strong>both</strong> the password and the PIN to continue.</span>
+              <span>Your local account requires the username, password <strong>and</strong> secret key. The override applies to this visit only.</span>
             </div>
             <label class="field">
               <span class="label">Local username</span>
@@ -104,25 +106,24 @@
             </label>
             <label class="field">
               <span class="label">Password</span>
-              <input class="input" id="w-password" type="password" autocomplete="current-password" placeholder="Password" />
-            </label>
-            <div class="field">
-              <span class="label">PIN</span>
-              <div class="pin-row" id="w-pin-inputs">
-                <input class="pin-input" inputmode="numeric" maxlength="1" aria-label="PIN digit 1" />
-                <input class="pin-input" inputmode="numeric" maxlength="1" aria-label="PIN digit 2" />
-                <input class="pin-input" inputmode="numeric" maxlength="1" aria-label="PIN digit 3" />
-                <input class="pin-input" inputmode="numeric" maxlength="1" aria-label="PIN digit 4" />
-                <input class="pin-input" inputmode="numeric" maxlength="1" aria-label="PIN digit 5 (optional)" />
-                <input class="pin-input" inputmode="numeric" maxlength="1" aria-label="PIN digit 6 (optional)" />
+              <div class="secret-row">
+                <input class="input" id="w-password" type="password" autocomplete="current-password" placeholder="Password" />
+                <button class="reveal" type="button" data-reveal="w-password" aria-label="Show password">Show</button>
               </div>
-            </div>
+            </label>
+            <label class="field">
+              <span class="label">Secret key</span>
+              <div class="secret-row">
+                <input class="input" id="w-secret" type="password" autocomplete="off" placeholder="Secret key" />
+                <button class="reveal" type="button" data-reveal="w-secret" aria-label="Show secret key">Show</button>
+              </div>
+            </label>
             <label class="ack">
               <input type="checkbox" id="w-ack" />
               <span>I understand this site is flagged as high risk and I accept the risk of continuing for this visit only.</span>
             </label>
             <p class="error-text" id="w-error" hidden></p>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 9px">
+            <div class="action-row">
               <button class="btn btn-outline" type="button" id="w-cancel">Cancel</button>
               <button class="btn btn-danger" type="submit" id="w-submit">Unlock and continue once</button>
             </div>

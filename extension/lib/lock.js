@@ -1,26 +1,26 @@
 /**
- * SecureBrowse — Local Protection Lock.
+ * SecureBrowse — Local Account & Security.
  *
- * This is an application-level override lock, not an account system and not a
- * replacement for OS security. Nothing leaves the device.
+ * This is a device-local application account, not a cloud account and not a
+ * replacement for operating-system security. Nothing leaves the device.
  *
  * Security properties
  * -------------------
- *  - Passwords and PINs are never stored. Only a PBKDF2-SHA256 verifier of the
- *    secret with a unique 16-byte random salt is persisted.
- *  - Both the password and the PIN are required to override a high-risk warning.
+ *  - The password and the secret key are never stored. Only a PBKDF2-SHA256
+ *    verifier of each secret with its own 16-byte random salt is persisted.
+ *  - Password AND secret key are required to override a high-risk warning.
  *  - Verification uses a constant-time comparison.
  *  - Failed attempts are counted locally and escalate to a cooldown.
- *  - Changing the password or the PIN requires the current password first.
+ *  - Changing a credential requires the current password first.
+ *  - Turning protection off never touches this record.
  */
 
 import { getLockRecord, saveLockRecord, clearLockRecord } from './storage.js';
 
 const PASSWORD_ITERATIONS = 310000;
-const PIN_ITERATIONS = 210000;
+const SECRET_ITERATIONS = 310000;
 const PASSWORD_MIN = 8;
-const PIN_MIN = 4;
-const PIN_MAX = 8;
+const SECRET_MIN = 8;
 const MAX_ATTEMPTS = 5;
 const BASE_COOLDOWN_MS = 60 * 1000;
 const MAX_COOLDOWN_MS = 5 * 60 * 1000;
@@ -88,11 +88,13 @@ export function validatePasswordRules(password) {
   return { ok: true };
 }
 
-export function validatePinRules(pin) {
-  const value = String(pin ?? '');
-  if (!new RegExp(`^\\d{${PIN_MIN},${PIN_MAX}}$`).test(value)) {
-    return { ok: false, message: `The PIN must be ${PIN_MIN}–${PIN_MAX} digits.` };
+export function validateSecretKeyRules(secretKey) {
+  const value = String(secretKey ?? '');
+  if (value.length < SECRET_MIN) {
+    return { ok: false, message: `Use at least ${SECRET_MIN} characters.` };
   }
+  if (value.length > 256) return { ok: false, message: 'That secret key is too long.' };
+  if (/\s/.test(value)) return { ok: false, message: 'The secret key cannot contain spaces.' };
   return { ok: true };
 }
 
@@ -108,54 +110,57 @@ export function validateUsernameRules(username) {
 
 export async function isLockConfigured() {
   const record = await getLockRecord();
-  return Boolean(record && record.passwordHash && record.pinHash && record.username);
+  return Boolean(record && record.passwordHash && (record.secretHash || record.pinHash) && record.username);
 }
 
 export async function lockSummary() {
   const record = await getLockRecord();
   if (!record) return { configured: false };
   return {
-    configured: Boolean(record.passwordHash && record.pinHash && record.username),
+    configured: Boolean(record.passwordHash && (record.secretHash || record.pinHash) && record.username),
     username: record.username || '',
     createdAt: record.createdAt || null,
     updatedAt: record.updatedAt || null,
     passwordUpdatedAt: record.passwordUpdatedAt || record.createdAt || null,
-    pinUpdatedAt: record.pinUpdatedAt || record.createdAt || null,
+    secretUpdatedAt: record.secretUpdatedAt || record.pinUpdatedAt || record.createdAt || null,
     lockedUntil: record.lockedUntil || 0,
     failedAttempts: record.failedAttempts || 0,
     cooldownActive: (record.lockedUntil || 0) > Date.now(),
   };
 }
 
-/** Create the local account (username + password) and set the PIN. */
-export async function createLock({ username, password, pin }) {
+/** Create the local account: username, password and secret key. */
+export async function createLock({ username, password, secretKey }) {
   const existing = await getLockRecord();
   if (existing?.passwordHash) {
-    return { ok: false, message: 'A local profile already exists on this device.' };
+    return { ok: false, message: 'A local account already exists on this device.' };
   }
   const userCheck = validateUsernameRules(username);
   if (!userCheck.ok) return userCheck;
   const passCheck = validatePasswordRules(password);
   if (!passCheck.ok) return passCheck;
-  const pinCheck = validatePinRules(pin);
-  if (!pinCheck.ok) return pinCheck;
+  const secretCheck = validateSecretKeyRules(secretKey);
+  if (!secretCheck.ok) return secretCheck;
+  if (password === secretKey) {
+    return { ok: false, message: 'The secret key must differ from the password.' };
+  }
 
   const passwordSalt = toBase64(randomBytes(16));
-  const pinSalt = toBase64(randomBytes(16));
+  const secretSalt = toBase64(randomBytes(16));
   const now = new Date().toISOString();
   const record = {
-    version: 1,
+    version: 2,
     username: String(username).trim(),
     passwordSalt,
     passwordIterations: PASSWORD_ITERATIONS,
     passwordHash: await derive(password, passwordSalt, PASSWORD_ITERATIONS),
-    pinSalt,
-    pinIterations: PIN_ITERATIONS,
-    pinHash: await derive(pin, pinSalt, PIN_ITERATIONS),
+    secretSalt,
+    secretIterations: SECRET_ITERATIONS,
+    secretHash: await derive(secretKey, secretSalt, SECRET_ITERATIONS),
     createdAt: now,
     updatedAt: now,
     passwordUpdatedAt: now,
-    pinUpdatedAt: now,
+    secretUpdatedAt: now,
     failedAttempts: 0,
     lockedUntil: 0,
   };
@@ -178,7 +183,7 @@ async function registerFailure(record) {
     message:
       cooldownFor(failedAttempts) > 0
         ? 'Too many failed attempts. Try again in a moment.'
-        : 'That username or password was not correct.',
+        : 'Those credentials were not correct.',
     cooldownMs: cooldownFor(failedAttempts),
     failedAttempts,
   };
@@ -194,15 +199,20 @@ async function checkPasswordAgainst(record, password) {
   return timingSafeEqual(derived, record.passwordHash);
 }
 
-async function checkPinAgainst(record, pin) {
-  const derived = await derive(pin, record.pinSalt, record.pinIterations);
-  return timingSafeEqual(derived, record.pinHash);
+async function checkSecretAgainst(record, secretKey) {
+  // Records created before the secret key existed stored a numeric PIN with
+  // the same verifier shape; they remain verifiable after an upgrade.
+  const salt = record.secretSalt || record.pinSalt;
+  const iterations = record.secretIterations || record.pinIterations;
+  if (!salt || !iterations) return false;
+  const derived = await derive(secretKey, salt, iterations);
+  return timingSafeEqual(derived, record.secretHash || record.pinHash);
 }
 
 /** Verify username + password only (used for changing settings). */
 export async function verifyPassword(username, password) {
   const record = await getLockRecord();
-  if (!record?.passwordHash) return { ok: false, message: 'No local profile is configured.' };
+  if (!record?.passwordHash) return { ok: false, message: 'No local account is configured.' };
   if ((record.lockedUntil || 0) > Date.now()) {
     const seconds = Math.ceil((record.lockedUntil - Date.now()) / 1000);
     return { ok: false, message: `Locked. Try again in ${seconds}s.`, cooldownMs: record.lockedUntil - Date.now() };
@@ -215,13 +225,14 @@ export async function verifyPassword(username, password) {
 }
 
 /**
- * Verify BOTH the password and the PIN — required to override a high-risk
- * warning. A wrong username, password or PIN never authorises anything.
+ * Verify BOTH the password and the secret key — required to override a
+ * high-risk warning. A wrong username, password or secret key never
+ * authorises anything.
  */
-export async function verifyCredentials({ username, password, pin }) {
+export async function verifyCredentials({ username, password, secretKey }) {
   const record = await getLockRecord();
-  if (!record?.passwordHash || !record?.pinHash) {
-    return { ok: false, message: 'No local profile is configured yet.', unconfigured: true };
+  if (!record?.passwordHash || !(record.secretHash || record.pinHash)) {
+    return { ok: false, message: 'No local account is configured yet.', unconfigured: true };
   }
   if ((record.lockedUntil || 0) > Date.now()) {
     const seconds = Math.ceil((record.lockedUntil - Date.now()) / 1000);
@@ -232,8 +243,8 @@ export async function verifyCredentials({ username, password, pin }) {
     record.username.toLowerCase(),
   );
   const passOk = await checkPasswordAgainst(record, password);
-  const pinOk = await checkPinAgainst(record, pin);
-  if (!userOk || !passOk || !pinOk) {
+  const secretOk = await checkSecretAgainst(record, secretKey);
+  if (!userOk || !passOk || !secretOk) {
     // Deliberately identical failure for every field: no oracle for attackers.
     return registerFailure(record);
   }
@@ -244,7 +255,7 @@ export async function verifyCredentials({ username, password, pin }) {
 /** Change the password; the current password must be supplied. */
 export async function changePassword({ currentPassword, newPassword }) {
   const record = await getLockRecord();
-  if (!record?.passwordHash) return { ok: false, message: 'No local profile is configured.' };
+  if (!record?.passwordHash) return { ok: false, message: 'No local account is configured.' };
   if ((record.lockedUntil || 0) > Date.now()) {
     return { ok: false, message: 'Locked. Try again shortly.' };
   }
@@ -272,33 +283,39 @@ export async function changePassword({ currentPassword, newPassword }) {
   return { ok: true, record: await lockSummary() };
 }
 
-/** Change the PIN; the current password must be supplied. */
-export async function changePin({ currentPassword, newPin }) {
+/** Change the secret key; the current password must be supplied. */
+export async function changeSecretKey({ currentPassword, newSecretKey }) {
   const record = await getLockRecord();
-  if (!record?.passwordHash) return { ok: false, message: 'No local profile is configured.' };
+  if (!record?.passwordHash) return { ok: false, message: 'No local account is configured.' };
   if ((record.lockedUntil || 0) > Date.now()) {
     return { ok: false, message: 'Locked. Try again shortly.' };
   }
   if (!(await checkPasswordAgainst(record, currentPassword))) {
     return registerFailure(record);
   }
-  const check = validatePinRules(newPin);
+  const check = validateSecretKeyRules(newSecretKey);
   if (!check.ok) return check;
-  if (await checkPinAgainst(record, newPin)) {
-    return { ok: false, message: 'The new PIN must differ from the current one.' };
+  if (await checkSecretAgainst(record, newSecretKey)) {
+    return { ok: false, message: 'The new secret key must differ from the current one.' };
   }
-  const pinSalt = toBase64(randomBytes(16));
+  const secretSalt = toBase64(randomBytes(16));
   const now = new Date().toISOString();
   const next = {
     ...record,
-    pinSalt,
-    pinIterations: PIN_ITERATIONS,
-    pinHash: await derive(newPin, pinSalt, PIN_ITERATIONS),
-    pinUpdatedAt: now,
+    secretSalt,
+    secretIterations: SECRET_ITERATIONS,
+    secretHash: await derive(newSecretKey, secretSalt, SECRET_ITERATIONS),
+    secretUpdatedAt: now,
     updatedAt: now,
     failedAttempts: 0,
     lockedUntil: 0,
   };
+  if ('pinHash' in next) {
+    delete next.pinHash;
+    delete next.pinSalt;
+    delete next.pinIterations;
+    delete next.pinUpdatedAt;
+  }
   await saveLockRecord(next);
   return { ok: true, record: await lockSummary() };
 }
@@ -306,7 +323,7 @@ export async function changePin({ currentPassword, newPin }) {
 /** Change the local username; the current password must be supplied. */
 export async function changeUsername({ currentPassword, newUsername }) {
   const record = await getLockRecord();
-  if (!record?.passwordHash) return { ok: false, message: 'No local profile is configured.' };
+  if (!record?.passwordHash) return { ok: false, message: 'No local account is configured.' };
   if (!(await checkPasswordAgainst(record, currentPassword))) {
     return registerFailure(record);
   }
@@ -320,7 +337,7 @@ export async function changeUsername({ currentPassword, newUsername }) {
   return { ok: true, record: await lockSummary() };
 }
 
-/** Destroy the local profile. Requires the current password. */
+/** Destroy the local account. Requires the current password. */
 export async function removeLock({ currentPassword }) {
   const record = await getLockRecord();
   if (!record?.passwordHash) return { ok: true };

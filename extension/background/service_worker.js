@@ -157,6 +157,39 @@ function timeParts(date = new Date()) {
   };
 }
 
+async function logSystemEvent({ eventType, action, note }) {
+  const settings = await getSettings();
+  if (!settings.storeHistory) return null;
+  const stamp = timeParts();
+  const event = {
+    id: `evt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    timestamp: stamp.iso,
+    date: stamp.date,
+    time: stamp.time,
+    domain: 'SecureBrowse',
+    displayHost: 'SecureBrowse',
+    redactedUrl: '',
+    level: 'info',
+    label: 'System',
+    score: null,
+    action,
+    reason: note || '',
+    primaryReason: null,
+    reasons: [],
+    source: 'automatic',
+    eventType,
+    modelVersion: null,
+    engineVersion: ENGINE_VERSION,
+    detectionSource: 'settings',
+    blocklistMatched: false,
+    note: note || null,
+    featureSnapshot: null,
+    detectionTimingMs: null,
+  };
+  await addEvent(event);
+  return event;
+}
+
 async function logEvent({ result, eventType, action, note }) {
   const settings = await getSettings();
   if (!settings.storeHistory) return;
@@ -513,6 +546,15 @@ async function handleMessage(message, sender) {
       const enabled = Boolean(message.enabled);
       const settings = await getSettings();
       const next = await updateSettings({ protectionEnabled: enabled });
+      if (settings.protectionEnabled !== enabled) {
+        await logSystemEvent({
+          eventType: enabled ? EVENT_TYPE.PROTECTION_ON : EVENT_TYPE.PROTECTION_OFF,
+          action: enabled ? 'Protection enabled' : 'Protection disabled',
+          note: enabled
+            ? 'Real-time protection was turned on. Local scanning resumed.'
+            : 'Real-time protection was turned off. Nothing is being blocked.',
+        });
+      }
       if (enabled) {
         await syncBlockRules();
         clearCache();
@@ -545,10 +587,37 @@ async function handleMessage(message, sender) {
       return {
         ok: true,
         ...state,
+        reason: state.reason || null,
         info: info?.ok ? info.payload : null,
         blocklistSize: cachedBlocklist.length,
+        rules: cachedBlocklist.length,
         rulesReady,
       };
+    }
+
+    case 'sb:openDashboard': {
+      const section = typeof message.section === 'string' ? message.section : 'overview';
+      const target = `${chrome.runtime.getURL('details/details.html')}?section=${encodeURIComponent(section)}`;
+      // Reuse the tab that asked (the warning page) so the dangerous address
+      // is replaced rather than left open behind a new tab.
+      if (sender?.tab?.id != null) {
+        await chrome.tabs.update(sender.tab.id, { url: target });
+        return { ok: true, tabId: sender.tab.id };
+      }
+      const tab = await chrome.tabs.create({ url: target });
+      return { ok: true, tabId: tab?.id ?? null };
+    }
+
+    case 'sb:overrideDenied': {
+      const payload = warningPayloads.get(message.token);
+      if (!payload) return { ok: true, logged: false };
+      await logEvent({
+        result: payload.result,
+        eventType: EVENT_TYPE.OVERRIDE_DENIED,
+        action: 'Override denied',
+        note: 'Local credentials were not accepted. The warning stayed in place.',
+      });
+      return { ok: true, logged: true };
     }
 
     case 'sb:getWarning': {
@@ -593,11 +662,15 @@ async function handleMessage(message, sender) {
         if (payload?.tabId != null) {
           const tab = await chrome.tabs.get(payload.tabId).catch(() => null);
           if (tab && tab.id != null && !isRestrictedUrl(tab.url)) {
-            await chrome.tabs.goBack(payload.tabId).catch(() => {});
-            return { ok: true, navigated: true };
+            try {
+              await chrome.tabs.goBack(payload.tabId);
+              return { ok: true, navigated: true };
+            } catch {
+              /* no previous entry — fall through to the dashboard fallback */
+            }
           }
         }
-        await chrome.tabs.create({ url: chrome.runtime.getURL('popup/popup.html') });
+        await chrome.tabs.create({ url: chrome.runtime.getURL('details/details.html') });
         return { ok: true, navigated: true };
       } catch {
         return { ok: true, navigated: false };
@@ -739,6 +812,49 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 chrome.tabs.onRemoved.addListener((tabId) => {
   tabStates.delete(tabId);
   inflight.delete(tabId);
+});
+
+// declarativeNetRequest stops a blocklisted navigation before any page loads,
+// so no analysis ever runs for it. Record the real block from the navigation
+// error instead of leaving it out of the local history.
+chrome.webNavigation.onErrorOccurred.addListener(async (details) => {
+  if (details.frameId !== 0) return;
+  if (details.error !== 'net::ERR_BLOCKED_BY_CLIENT') return;
+  if (!isHttpUrl(details.url)) return;
+  const host = (() => {
+    try {
+      return new URL(details.url).hostname.toLowerCase();
+    } catch {
+      return '';
+    }
+  })();
+  const entry = cachedBlocklist.find(
+    (item) => host === item.host || host.endsWith(`.${item.host}`),
+  );
+  if (!entry) return;
+  tabStates.set(details.tabId, { url: details.url, status: 'blocked', result: null });
+  await logEvent({
+    result: {
+      url: details.url,
+      domain: host,
+      display_host: host,
+      redacted_url: redactForStorage(details.url),
+      level: LEVEL.HIGH,
+      label: 'High Risk',
+      score: 0,
+      blocklist: { matched: true, kind: 'block', entry: entry.host },
+      ml: { available: false, label: 'unavailable' },
+      engine: { version: ENGINE_VERSION, model_version: null, timing_ms: null },
+      explanation: {
+        summary: `Blocked before loading by the local blocklist entry “${entry.host}”.`,
+        reasons: [{ label: 'Local blocklist', detail: entry.reason || entry.host, tone: 'destructive' }],
+        signals: [],
+      },
+    },
+    eventType: EVENT_TYPE.BLOCKED,
+    action: 'Blocked',
+    note: `Local blocklist: ${entry.host}`,
+  });
 });
 
 // A one-time override grant is consumed as soon as the user actually lands on

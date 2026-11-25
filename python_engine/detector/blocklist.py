@@ -8,6 +8,7 @@ innocent ``notpaypal.com`` is not blocked by a ``paypal`` entry.
 from __future__ import annotations
 
 import json
+import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,9 +19,15 @@ from .url_normalizer import registrable_domain
 # declarativeNetRequest rules can only be generated from files the extension
 # itself can read. The Python engine reads the same files so both sides always
 # agree on what is blocked.
-DATA_DIR = Path(__file__).resolve().parent.parent.parent / "extension" / "data"
-BLOCKLIST_FILE = DATA_DIR / "local_blocklist.json"
-ALLOWLIST_FILE = DATA_DIR / "local_allowlist.json"
+#
+# Tests point SECUREBROWSE_DATA_DIR at their own fixtures, so sample indicators
+# never ship in the production lists.
+DEFAULT_DATA_DIR = Path(__file__).resolve().parent.parent.parent / "extension" / "data"
+
+
+def data_dir() -> Path:
+    override = os.environ.get("SECUREBROWSE_DATA_DIR")
+    return Path(override) if override else DEFAULT_DATA_DIR
 
 _cache: dict[str, object] = {"mtime": 0.0, "blocklist": {}, "allowlist": {}}
 
@@ -85,8 +92,11 @@ def _is_plausible_host(host: str) -> bool:
 
 
 def _refresh_cache() -> None:
+    directory = data_dir()
+    blocklist_file = directory / "local_blocklist.json"
+    allowlist_file = directory / "local_allowlist.json"
     mtimes = []
-    for path in (BLOCKLIST_FILE, ALLOWLIST_FILE):
+    for path in (blocklist_file, allowlist_file):
         try:
             mtimes.append(path.stat().st_mtime)
         except OSError:
@@ -94,8 +104,8 @@ def _refresh_cache() -> None:
     newest = max(mtimes) if mtimes else 0.0
     if _cache["mtime"] == newest and _cache.get("loaded"):
         return
-    _cache["blocklist"] = _load_entries(BLOCKLIST_FILE, "blocklist")
-    _cache["allowlist"] = _load_entries(ALLOWLIST_FILE, "allowlist")
+    _cache["blocklist"] = _load_entries(blocklist_file, "blocklist")
+    _cache["allowlist"] = _load_entries(allowlist_file, "allowlist")
     _cache["mtime"] = newest
     _cache["loaded"] = True
 

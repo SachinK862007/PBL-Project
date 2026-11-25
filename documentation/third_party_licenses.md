@@ -51,8 +51,9 @@ licence by its dependencies.
 ## Data
 
 - `brands.json` — hand-written factual reference (brand name → public domain).
-- `local_blocklist.json` / `local_allowlist.json` — hand-written samples on
-  reserved `.test` names. No third-party feed content.
+- `local_blocklist.json` / `local_allowlist.json` — shipped empty; synthetic
+  `.test` entries used by tests live only in `tests/fixtures/data/`. No
+  third-party feed content.
 - Training data — generated at runtime by `ml_training/dataset.py`. No scraped or
   purchased corpus, therefore no dataset licence to honour.
 

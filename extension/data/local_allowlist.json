@@ -1,24 +1,11 @@
 {
-  "version": 1,
-  "description": "Local allowlist for SecureBrowse. An allowlisted domain gets a small trust bonus and cannot be auto-blocked; its level is held at Caution at most. Allowlisting never reports a site as guaranteed safe and never suppresses a warning the user can still read.",
+  "version": 2,
+  "description": "Local allowlist for SecureBrowse. No domains are trusted in advance: an allowlisted host gets a small trust bonus and cannot be auto-blocked, and its level is held at Caution at most. Allowlisting never reports a site as guaranteed safe.",
   "schema": {
     "host": "domain or hostname to allow (no scheme, no path)",
     "reason": "why this host is trusted locally",
     "source": "where the entry came from",
     "added_at": "ISO-8601 date"
   },
-  "allowlist": [
-    {
-      "host": "vtu.ac.in",
-      "reason": "University portal used for coursework.",
-      "source": "manual",
-      "added_at": "2026-11-24"
-    },
-    {
-      "host": "github.com",
-      "reason": "Development hosting for this project.",
-      "source": "manual",
-      "added_at": "2026-11-24"
-    }
-  ]
+  "allowlist": []
 }

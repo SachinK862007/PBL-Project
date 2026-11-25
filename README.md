@@ -23,15 +23,16 @@ and is reached over Chrome Native Messaging.
 | Capability | How it works |
 |---|---|
 | Toolbar shield with a live risk badge | Green / amber / red / grey badge kept in sync with the current tab |
-| Popup with three tabs | **Home** dashboard, **Scan URL** (single + batch), **Security Logs** |
-| Full Details page | Opens as a full browser tab: engine info, model info, permissions, privacy settings, and the local protection lock |
+| Compact popup | Protection toggle, real Scanned / Cautions / Blocked counters (Blocked is clickable), current-tab result, shortcuts into the dashboard |
+| Full Details dashboard | Opens as a full browser tab with a fixed sidebar: Overview, Blocked Websites, URL Scanner, Security Activity, Detection Engine, Local Account & Security, Privacy & Data, About. One large ON/OFF control on Overview; theme and settings shortcuts sit at the bottom of the sidebar |
 | URL analysis | 26 structural features → 21 heuristic rules (+ a stacking rule) + a local Random Forest + a local blocklist |
 | Explainable results | Every deducted point maps to a named finding with the concrete value that triggered it |
-| Warning page | Extension-hosted, cannot be spoofed by a website; requires the local lock to continue |
-| Local protection lock | Username + password + PIN, PBKDF2-SHA256, escalating cooldown, constant-time comparison |
+| Warning page | Extension-hosted, cannot be spoofed by a website; exactly three actions, and an authenticated one-time override for non-blocklist results |
+| Local account | Username + password + secret key, PBKDF2-SHA256, escalating cooldown, constant-time comparison; stored separately from the protection toggle |
+| Themes | Persistent Light and Dark themes applied to the popup, dashboard and warning page |
 | Pre-request blocking | `declarativeNetRequest` rules generated from the local blocklist (exact `requestDomains`) |
 | Search-result labels | Labels beside visible results; never re-orders the provider's ranking |
-| Security log | Domain + redacted path only, date filtering, search, sorting, per-entry delete, JSON export |
+| Security activity | Domain + redacted path only, search, event-type and risk filters, sorting, JSON export |
 
 ### What it explicitly does **not** do
 
@@ -67,7 +68,7 @@ Then:
    powershell -ExecutionPolicy Bypass -File scripts\register_native_host.ps1 -ExtensionId <YOUR_ID>
    ```
 4. Reload the extension, open a website, click the shield.
-5. Create your local lock in **Full Details → Local protection lock**.
+5. Create your local lock in **Full Details → Local Account & Security**.
 
 Detailed instructions and troubleshooting: [`documentation/installation.md`](documentation/installation.md).
 
@@ -82,10 +83,11 @@ PBL-Project/
 │   ├── background/service_worker.js
 │   ├── content/page_analyzer.js    # page structure + link interception
 │   ├── content/search_labels.js    # search-result labels
-│   ├── popup/  (html, css, js)     # 380px popup, three tabs
-│   ├── details/(html, css, js)     # full-window Full Details + local lock
+│   ├── popup/  (html, css, js)     # compact popup
+│   ├── details/(html, css, js)     # sidebar dashboard + local account
 │   ├── warning/(html, css, js)     # extension-hosted warning page
-│   ├── lib/    constants, storage, lock, native, url
+│   ├── lib/    constants, storage, lock, native, url, theme
+│   ├── assets/ theme.css + fonts + icons
 │   ├── data/   local_blocklist.json, local_allowlist.json
 │   └── assets/ icons + woff2 fonts
 │
@@ -153,8 +155,8 @@ The two guarantees that matter most:
 
 1. **No egress.** No network library is imported anywhere in the detection
    engine, and a test enforces it.
-2. **No stored secrets.** Only salted PBKDF2 verifiers exist; both the password
-   and the PIN are required to override a high-risk warning.
+2. **No stored secrets.** Only salted PBKDF2 verifiers exist; the password and
+   the secret key are both required to override a high-risk warning.
 
 ---
 

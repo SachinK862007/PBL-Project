@@ -14,8 +14,8 @@
   max-width: 640px;
   border-radius: 20px;
   border: 1px solid oklch(var(--destructive) / 0.35);
-  background-color: oklch(var(--card) / 0.92);
-  box-shadow: 0 24px 60px -24px oklch(0.06 0.02 262 / 0.9), 0 0 0 1px oklch(var(--destructive) / 0.12);
+  background-color: oklch(var(--card));
+  box-shadow: var(--shadow-elevated);
   overflow: hidden;
   animation: warningIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
@@ -32,6 +32,11 @@
     radial-gradient(120% 120% at 50% -20%, oklch(0.63 0.2 22 / 0.22), transparent 60%),
     linear-gradient(180deg, oklch(0.26 0.05 22 / 0.5), transparent);
   text-align: center;
+}
+[data-theme="light"] .warning-hero {
+  background:
+    radial-gradient(120% 120% at 50% -20%, oklch(0.577 0.223 27 / 0.1), transparent 62%),
+    linear-gradient(180deg, oklch(0.985 0.012 27 / 0.9), transparent);
 }
 .warning-emblem {
   display: grid;
@@ -119,7 +124,8 @@
 }
 
 .actions { display: grid; gap: 9px; }
-.actions .btn { height: 46px; font-size: 14px; border-radius: 12px; }
+.actions .btn { height: 44px; font-size: 13.5px; border-radius: 11px; }
+.actions .btn-lg { height: 48px; font-size: 14px; }
 .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .action-row .btn { height: 40px; font-size: 12.5px; }
 
@@ -135,19 +141,8 @@
 
 .override-form { display: grid; gap: 10px; }
 .override-form[hidden] { display: none; }
-.pin-row { display: flex; gap: 8px; }
-.pin-input {
-  width: 44px; height: 46px;
-  border-radius: 10px;
-  border: 1px solid oklch(var(--input));
-  background-color: oklch(var(--background) / 0.6);
-  color: oklch(var(--foreground));
-  text-align: center;
-  font-family: var(--font-mono), monospace;
-  font-size: 17px;
-  font-weight: 600;
-}
-.pin-input:focus { outline: none; border-color: oklch(var(--primary) / 0.6); box-shadow: 0 0 0 3px oklch(var(--ring) / 0.18); }
+.override-form .input { height: 38px; }
+.override-form .reveal { font-size: 10px; }
 
 .ack {
   display: flex;

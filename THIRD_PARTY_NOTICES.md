@@ -73,8 +73,8 @@ Exact pinned versions are in `requirements.txt`.
 | Data | Origin | Licence position |
 |---|---|---|
 | `python_engine/resources/brands.json` | Hand-written for this project: brand names and their public websites | Original compilation. Brand names and domain names are factual references, not trademarks claimed by this project. |
-| `extension/data/local_blocklist.json` | Hand-written sample entries, all on reserved `.test` domains | Original work. Contains **no** third-party threat-feed content. |
-| `extension/data/local_allowlist.json` | Hand-written | Original work. |
+| `extension/data/local_blocklist.json` | Ships empty; it only holds entries the user adds | Original work. Contains **no** third-party threat-feed content. |
+| `extension/data/local_allowlist.json` | Ships empty; it only holds entries the user adds | Original work. |
 | `ml_training/dataset.py` output | Generated at runtime by our own template generator | Original synthetic data. No real browsing data, no scraped corpus, no third-party dataset. |
 
 The trained model (`python_engine/models/phish_rf.joblib`) is derived **only**
