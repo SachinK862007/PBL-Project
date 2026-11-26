@@ -23,14 +23,18 @@
 │   url_validator → normalizer → feature_extractor               │
 │      → heuristic_engine (22 rules)                             │
 │      → brand_detector (bundled list, edit distance)            │
+│      → threat_intel (local dataset lookup, no network here)    │
 │      → blocklist (exact host / registrable domain)             │
 │      → ml_detector (Random Forest, SHA-256 verified)           │
 │      → risk_scorer → explanation_engine                        │
 └────────────────────────────────────────────────────────────────┘
 ```
 
-**Nothing in this diagram touches the internet.** The only network traffic is the
-browser's own navigation to the site you asked for.
+**This analysis path makes no network request.** The only network traffic in the
+product is the browser's own navigation and the scheduled download of public
+threat-feed files by `threat_intel.py` (Phishing Army + OpenPhish). That download
+sends no visited URL, page content or search query, and can be disabled in
+Settings.
 
 ## 2. Why two processes
 

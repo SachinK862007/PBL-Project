@@ -59,7 +59,9 @@ $args = @(
     '--hidden-import', 'sklearn.tree',
     '--hidden-import', 'sklearn.utils._typedefs',
     '--add-data', "$(Join-Path $Root 'python_engine\models');python_engine/models",
-    '--add-data', "$(Join-Path $Root 'python_engine\resources');python_engine/resources",
+    # Only the bundled brand list: the threat-intelligence download directory
+    # is runtime data and must not be baked into the executable.
+    '--add-data', "$(Join-Path $Root 'python_engine\resources\brands.json');python_engine/resources",
     '--add-data', "$(Join-Path $Root 'extension\data');extension/data"
 )
 

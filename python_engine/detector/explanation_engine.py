@@ -9,6 +9,7 @@ from __future__ import annotations
 from .brand_detector import official_candidates
 from .heuristic_engine import Finding
 from .risk_scorer import (
+    LEVEL_BLOCKED,
     LEVEL_CAUTION,
     LEVEL_HIGH,
     LEVEL_LOW,
@@ -30,6 +31,10 @@ RECOMMENDATIONS = {
         "Do not enter any personal, financial or login information on this site. Close the tab "
         "and reach the organisation through an address you already trust."
     ),
+    LEVEL_BLOCKED: (
+        "This address is a confirmed threat. SecureBrowse blocks it and does not offer an "
+        "override. Close the tab and reach the organisation through an address you trust."
+    ),
     LEVEL_UNAVAILABLE: (
         "SecureBrowse could not complete an analysis, so no safety claim is made. Treat the "
         "address as unverified and avoid entering sensitive information."
@@ -46,6 +51,13 @@ def build_summary(domain: str, score: ScoreResult, findings: list[Finding]) -> s
 
     if score.level == LEVEL_UNAVAILABLE:
         return "Analysis did not complete, so no risk level is reported for this address."
+    if score.confirmed_threat and score.threat:
+        indicator = score.threat.get("indicator") or domain
+        source_name = score.threat.get("source_name") or score.threat.get("source") or "a public feed"
+        return (
+            f"{domain} matches “{indicator}”, a confirmed phishing indicator in the local "
+            f"threat-intelligence dataset downloaded from {source_name}."
+        )
     if score.blocklisted:
         return f"{domain} matches an entry in your local blocklist and is treated as a known threat."
     if score.level == LEVEL_HIGH:
@@ -110,8 +122,9 @@ def build_signals(
     findings: list[Finding],
     page_signals: dict | None,
     ml_available: bool,
+    threat: dict | None = None,
 ) -> list[dict]:
-    """Three UI signal cards, each built from actual observations."""
+    """UI signal cards, each built from actual observations."""
     by_id = {finding.id: finding for finding in findings}
 
     # --- Transport ---------------------------------------------------------
@@ -212,7 +225,26 @@ def build_signals(
         "tone": "info" if ml_available else "warning",
     }
 
-    return [transport, identity, structure, page_signal, ml_signal]
+    signals = [transport, identity, structure, page_signal, ml_signal]
+
+    if isinstance(threat, dict) and threat.get("matched"):
+        source_name = threat.get("source_name") or threat.get("source") or "public feed"
+        updated = threat.get("updated_at")
+        detail = f"Confirmed indicator “{threat.get('indicator')}” from {source_name}."
+        if updated:
+            detail += f" Dataset updated {updated[:10]}"
+            detail += " (stale)." if threat.get("stale") else "."
+        signals.insert(
+            0,
+            {
+                "id": "threat_intel",
+                "label": "Threat intelligence",
+                "detail": detail,
+                "tone": "destructive",
+            },
+        )
+
+    return signals
 
 
 def build_explanation(
@@ -226,9 +258,21 @@ def build_explanation(
     registrable: str,
     ml_available: bool,
     blocklist_reason: str | None = None,
+    threat_reason: str | None = None,
 ) -> dict:
     """Full explanation payload consumed by the popup, warning page and logs."""
     blockers = [f for f in findings if f.penalty >= 12]
+    if threat_reason:
+        why_blocked = threat_reason
+    elif blocklist_reason:
+        why_blocked = blocklist_reason
+    elif score.level == LEVEL_HIGH:
+        why_blocked = (
+            "SecureBrowse stopped this navigation because the local analysis weighted "
+            "several high-severity indicators as a likely phishing attempt."
+        )
+    else:
+        why_blocked = None
     return {
         "summary": build_summary(domain, score, findings),
         "reasons": build_reasons(findings),
@@ -239,23 +283,16 @@ def build_explanation(
             findings=findings,
             page_signals=page_signals,
             ml_available=ml_available,
+            threat=score.threat,
         ),
         "recommendation": RECOMMENDATIONS.get(score.level, RECOMMENDATIONS[LEVEL_CAUTION]),
-        "why_blocked": (
-            blocklist_reason
-            if blocklist_reason
-            else (
-                "SecureBrowse stopped this navigation because the local analysis weighted "
-                "several high-severity indicators as a likely phishing attempt."
-                if score.level == LEVEL_HIGH
-                else None
-            )
-        ),
+        "why_blocked": why_blocked,
         "critical_reasons": [f.label for f in blockers],
         "limitations": [
             "The score is a weighted indicator index, not a calibrated probability.",
-            "TLS certificates, domain age and reputation are not checked — SecureBrowse makes no network requests.",
+            "TLS certificates and domain age are not checked, and the visited URL is never sent to any service.",
             "A low score does not prove a website is safe.",
+            "Threat-intelligence coverage is limited to the public feeds currently stored on this device.",
         ],
         "redacted_url": redact_for_storage(host),
         "official_candidates": official_candidates(host),

@@ -23,12 +23,14 @@ SCORER_VERSION = "1.0.0"
 LEVEL_LOW = "low"
 LEVEL_CAUTION = "caution"
 LEVEL_HIGH = "high"
+LEVEL_BLOCKED = "blocked"
 LEVEL_UNAVAILABLE = "unavailable"
 
 LEVEL_LABELS = {
     LEVEL_LOW: "Low Risk",
-    LEVEL_CAUTION: "Caution",
+    LEVEL_CAUTION: "Medium Risk",
     LEVEL_HIGH: "High Risk",
+    LEVEL_BLOCKED: "Blocked",
     LEVEL_UNAVAILABLE: "Analysis Unavailable",
 }
 
@@ -36,6 +38,7 @@ BADGE_TEXT = {
     LEVEL_LOW: "OK",
     LEVEL_CAUTION: "!",
     LEVEL_HIGH: "!!",
+    LEVEL_BLOCKED: "!!",
     LEVEL_UNAVAILABLE: "?",
 }
 
@@ -43,6 +46,7 @@ BADGE_COLOR = {
     LEVEL_LOW: "#1f9d63",
     LEVEL_CAUTION: "#c98a12",
     LEVEL_HIGH: "#c8382b",
+    LEVEL_BLOCKED: "#b3261e",
     LEVEL_UNAVAILABLE: "#6b7280",
 }
 
@@ -92,6 +96,13 @@ class ScoreResult:
     allowlisted: bool
     downgraded_by_allowlist: bool
     notes: list[str]
+    confirmed_threat: bool = False
+    threat: dict | None = None
+
+    @property
+    def blocked(self) -> bool:
+        """True only for a confirmed threat match, never for a heuristic guess."""
+        return bool(self.confirmed_threat or self.blocklisted)
 
     def as_dict(self) -> dict:
         return {
@@ -105,6 +116,9 @@ class ScoreResult:
             "blocklisted": self.blocklisted,
             "allowlisted": self.allowlisted,
             "downgraded_by_allowlist": self.downgraded_by_allowlist,
+            "blocked": self.blocked,
+            "confirmed_threat": self.confirmed_threat,
+            "threat": self.threat,
             "notes": self.notes,
             "weights": {
                 "mode": "model-assisted" if self.ml_applied else "heuristic-only",
@@ -164,9 +178,17 @@ def score(
     ml: Prediction,
     blocklist: ListMatch,
     page_signals: dict | None = None,
+    threat: dict | None = None,
 ) -> ScoreResult:
-    """Combine all signals into the final explainable score and level."""
+    """Combine all signals into the final explainable score and level.
+
+    A confirmed threat-intelligence match is decided before any weighted signal:
+    it produces :data:`LEVEL_BLOCKED` at score 0 and cannot be downgraded by the
+    model, a low heuristic total or a local allowlist entry. Everything else is
+    scored exactly as before.
+    """
     notes: list[str] = []
+    threat_match = bool(isinstance(threat, dict) and threat.get("matched"))
     dom_penalty, dom_notes = page_penalty(page_signals)
     notes.extend(dom_notes)
 
@@ -209,17 +231,22 @@ def score(
             f"This host is on your local blocklist entry “{blocklist.entry}”. "
             "Confirmed blocklist threats cannot be overridden."
         )
-    if allowlisted:
+    if allowlisted and not threat_match:
         notes.append(
             f"“{blocklist.entry}” is on your local allowlist. Allowlisting lowers the "
-            "level to Caution at most and never enables an automatic block."
+            "level to Medium Risk at most and never enables an automatic block."
+        )
+    if allowlisted and threat_match:
+        notes.append(
+            "The local allowlist was not applied: a confirmed threat-intelligence "
+            "match cannot be allowed by an allowlist entry."
         )
 
     level = level_from_score(score_value)
     downgraded = False
     if blocklisted:
         level = LEVEL_HIGH
-    elif allowlisted and level == LEVEL_HIGH:
+    elif allowlisted and level == LEVEL_HIGH and not threat_match:
         level = LEVEL_CAUTION
         downgraded = True
 
@@ -228,12 +255,12 @@ def score(
         # A handful of individually severe indicators should never present as low risk.
         level = LEVEL_CAUTION
         notes.append(
-            "Level raised to Caution because at least one high-severity indicator fired "
+            "Level raised to Medium Risk because at least one high-severity indicator fired "
             "even though the weighted total stayed in the low band."
         )
 
     critical = [f for f in findings if f.id in CRITICAL_FINDING_IDS]
-    if critical and not allowlisted:
+    if critical and not allowlisted and not threat_match:
         if level != LEVEL_HIGH:
             level = LEVEL_HIGH
         score_value = min(score_value, CRITICAL_SCORE_CAP)
@@ -241,6 +268,20 @@ def score(
             "Level set to High Risk because a decisive impersonation indicator fired: "
             + ", ".join(sorted({f.label for f in critical}))
             + "."
+        )
+
+    if threat_match:
+        indicator = threat.get("indicator") or blocklist.entry or "a feed indicator"
+        source_name = threat.get("source_name") or threat.get("source") or "a public feed"
+        stale_note = " The local dataset is stale; it was the last validated download." if threat.get("stale") else ""
+        # A confirmed indicator outranks every weighted signal, including a model
+        # that disagrees. This is the one case where the score is not an index.
+        level = LEVEL_BLOCKED
+        score_value = 0
+        notes.append(
+            f"Confirmed threat intelligence: “{indicator}” appears in the local "
+            f"dataset downloaded from {source_name}. Confirmed threats are blocked "
+            f"and cannot be overridden or downgraded.{stale_note}"
         )
 
     return ScoreResult(
@@ -255,6 +296,8 @@ def score(
         allowlisted=allowlisted,
         downgraded_by_allowlist=downgraded,
         notes=notes,
+        confirmed_threat=threat_match,
+        threat=threat if threat_match else None,
     )
 
 
@@ -272,4 +315,6 @@ def unavailable(reason: str) -> ScoreResult:
         allowlisted=False,
         downgraded_by_allowlist=False,
         notes=[reason, "No verdict is implied. A failed analysis is never treated as safe."],
+        confirmed_threat=False,
+        threat=None,
     )

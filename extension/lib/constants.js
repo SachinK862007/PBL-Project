@@ -12,13 +12,15 @@ export const LEVEL = Object.freeze({
   LOW: 'low',
   CAUTION: 'caution',
   HIGH: 'high',
+  BLOCKED: 'blocked',
   UNAVAILABLE: 'unavailable',
 });
 
 export const LEVEL_LABEL = Object.freeze({
   low: 'Low Risk',
-  caution: 'Caution',
+  caution: 'Medium Risk',
   high: 'High Risk',
+  blocked: 'Blocked',
   unavailable: 'Analysis Unavailable',
 });
 
@@ -27,10 +29,12 @@ export const LEVEL_BADGE = Object.freeze({
   low: { text: 'OK', color: '#1f9d63' },
   caution: { text: '!', color: '#c98a12' },
   high: { text: '!!', color: '#c8382b' },
+  blocked: { text: '!!', color: '#b3261e' },
   unavailable: { text: '?', color: '#6b7280' },
 });
 
 export const THRESHOLDS = Object.freeze({ low: 70, caution: 40 });
+
 
 /** Storage keys — all chrome.storage.local, never sync. */
 export const KEYS = Object.freeze({
@@ -41,6 +45,13 @@ export const KEYS = Object.freeze({
   STATS: 'sb.stats',
   OVERRIDE: 'sb.override',
   HEALTH: 'sb.engineHealth',
+  USER_BLOCKLIST: 'sb.userBlocklist',
+  THREAT_RULES: 'sb.threatRules',
+  EVENTS_RESET_AT: 'sb.eventsResetAt',
+  // Security Test Lab: deliberately separate stores. Nothing here is merged
+  // into the blocklist, the event log or the threat-intelligence dataset.
+  TEST_MODE: 'sb.testMode',
+  TEST_RESULTS: 'sb.testResults',
 });
 
 export const EVENT_TYPE = Object.freeze({
@@ -52,6 +63,9 @@ export const EVENT_TYPE = Object.freeze({
   PROTECTION_ON: 'PROTECTION_ENABLED',
   PROTECTION_OFF: 'PROTECTION_DISABLED',
   FAILED: 'ANALYSIS_FAILED',
+  BLOCKLIST_ADD: 'BLOCKLIST_ADDED',
+  BLOCKLIST_REMOVE: 'BLOCKLIST_REMOVED',
+  THREAT_UPDATE: 'THREAT_INTEL_UPDATED',
 });
 
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -64,6 +78,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   analyzeSearchResults: true,
   interceptLinks: true,
   realtimeBadge: true,
+  threatFeedEnabled: true,
 });
 
 export const LIMITS = Object.freeze({
@@ -73,6 +88,13 @@ export const LIMITS = Object.freeze({
   scanTimeoutMs: 2500,
   nativeTimeoutMs: 1800,
   maxBatch: 25,
+  maxBlockEntries: 500,
+  maxThreatRules: 400,
+  threatStatusTimeoutMs: 3000,
+  threatUpdateTimeoutMs: 45000,
+  threatCheckBatch: 200,
+  maxTestResults: 20,
+  testNavigationTimeoutMs: 15000,
 });
 
 /** Native messaging host name — must match the installed manifest. */
@@ -85,6 +107,30 @@ export const MESSAGE = Object.freeze({
   ANALYZE_BATCH: 'analyze_batch',
   ENGINE_INFO: 'engine_info',
   RELOAD: 'reload',
+  THREAT_STATUS: 'threat_status',
+  THREAT_UPDATE: 'threat_update',
+  THREAT_REFRESH: 'threat_refresh',
+  THREAT_CHECK: 'threat_check',
+  TEST_MODE_STATUS: 'test_mode_status',
+  TEST_MODE_ENABLE: 'test_mode_enable',
+  TEST_MODE_DISABLE: 'test_mode_disable',
+});
+
+/**
+ * Security Test Lab.
+ *
+ * ``securebrowse-test.invalid`` is reserved by RFC 2606 and cannot resolve, so
+ * nothing real is ever contacted. Temporary DNR rules use an id range far above
+ * every production range (user/bundled 1000+, confirmed threats 20000+), which
+ * makes a collision with real protection rules impossible.
+ */
+export const TEST_MODE = Object.freeze({
+  HOST: 'securebrowse-test.invalid',
+  URL: 'https://securebrowse-test.invalid/',
+  SOURCE: 'test_mode',
+  RULE_ID: 900001,
+  RULE_BASE: 900000,
+  RULE_SPAN: 1000,
 });
 
 /** Restricted schemes Chrome will not let an extension touch. */

@@ -20,6 +20,10 @@ if str(ROOT) not in sys.path:
 # extension/data ship empty, so a fixture can never become a live block entry.
 os.environ.setdefault("SECUREBROWSE_DATA_DIR", str(ROOT / "tests" / "fixtures" / "data"))
 
+# Tests must never read a real downloaded threat dataset, or results would
+# depend on whether this machine happened to refresh the feeds.
+os.environ.setdefault("SECUREBROWSE_THREAT_DIR", str(ROOT / "tests" / "fixtures" / "threat"))
+
 
 @pytest.fixture(scope="session")
 def project_root() -> Path:

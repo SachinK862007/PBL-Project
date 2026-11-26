@@ -23,10 +23,26 @@ MAX_MESSAGE_BYTES = 1_000_000  # Chrome's own practical ceiling is 1 MB outbound
 MAX_URL_LENGTH = 2048
 MAX_BATCH_URLS = 50
 MAX_ID_LENGTH = 64
+MAX_THREAT_HOSTS = 500
+MAX_HOST_LENGTH = 253
 
 HEADER = struct.Struct("<I")
 
-MESSAGE_TYPES = {"ping", "status", "analyze_url", "analyze_batch", "engine_info", "reload"}
+MESSAGE_TYPES = {
+    "ping",
+    "status",
+    "analyze_url",
+    "analyze_batch",
+    "engine_info",
+    "reload",
+    "threat_status",
+    "threat_update",
+    "threat_refresh",
+    "threat_check",
+    "test_mode_status",
+    "test_mode_enable",
+    "test_mode_disable",
+}
 
 _ALLOWED_FIELDS: dict[str, set[str]] = {
     "ping": {"type", "id"},
@@ -35,6 +51,13 @@ _ALLOWED_FIELDS: dict[str, set[str]] = {
     "reload": {"type", "id"},
     "analyze_url": {"type", "id", "url", "page_signals"},
     "analyze_batch": {"type", "id", "urls", "page_signals"},
+    "threat_status": {"type", "id"},
+    "threat_update": {"type", "id"},
+    "threat_refresh": {"type", "id"},
+    "threat_check": {"type", "id", "hosts"},
+    "test_mode_status": {"type", "id"},
+    "test_mode_enable": {"type", "id", "host"},
+    "test_mode_disable": {"type", "id", "remove"},
 }
 
 
@@ -53,7 +76,10 @@ class InboundMessage:
     id: str | None
     url: str | None = None
     urls: list | None = None
+    hosts: list | None = None
     page_signals: dict | None = None
+    host: str | None = None
+    remove: bool | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -178,6 +204,35 @@ def parse_message(raw: dict) -> InboundMessage:
         return InboundMessage(
             type=message_type, id=message_id, urls=urls, page_signals=page_signals
         )
+
+    if message_type == "test_mode_enable":
+        host = raw.get("host")
+        if host is not None and not isinstance(host, str):
+            raise ProtocolError("bad_host", "host must be a string.")
+        if isinstance(host, str) and (not host.strip() or len(host) > MAX_HOST_LENGTH):
+            raise ProtocolError("bad_host", "host is empty or too long.")
+        if isinstance(host, str) and any(ch in host for ch in "\r\n\t "):
+            raise ProtocolError("bad_host", "host contains whitespace.")
+        return InboundMessage(type=message_type, id=message_id, host=host)
+
+    if message_type == "test_mode_disable":
+        remove = raw.get("remove")
+        if remove is not None and not isinstance(remove, bool):
+            raise ProtocolError("bad_remove", "remove must be a boolean.")
+        return InboundMessage(type=message_type, id=message_id, remove=remove)
+
+    if message_type == "threat_check":
+        hosts = raw.get("hosts")
+        if not isinstance(hosts, list):
+            raise ProtocolError("bad_hosts", "hosts must be a list of host strings.")
+        if len(hosts) > MAX_THREAT_HOSTS:
+            raise ProtocolError("bad_hosts", f"At most {MAX_THREAT_HOSTS} hosts per check.")
+        for entry in hosts:
+            if not isinstance(entry, str):
+                raise ProtocolError("bad_hosts", "Every host must be a string.")
+            if len(entry) > MAX_HOST_LENGTH:
+                raise ProtocolError("bad_host", "A host exceeds the supported length.")
+        return InboundMessage(type=message_type, id=message_id, hosts=hosts)
 
     return InboundMessage(type=message_type, id=message_id)
 

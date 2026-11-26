@@ -10,10 +10,10 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from . import blocklist, ml_detector
+from . import blocklist, ml_detector, threat_intel
 from .explanation_engine import build_explanation
 from .feature_extractor import FEATURE_NAMES, extract_features
-from .heuristic_engine import evaluate
+from .heuristic_engine import RULES, evaluate
 from .page_signals import sanitize
 from .risk_scorer import (
     BADGE_COLOR,
@@ -47,14 +47,21 @@ def engine_info() -> dict:
         "feature_count": len(FEATURE_NAMES),
         "feature_names": list(FEATURE_NAMES),
         "model": model,
+        "heuristics": {
+            "status": "active",
+            "rules": len(RULES),
+            "mode": "model-assisted" if model.get("available") else "heuristic-only",
+        },
         "lists": {
             "blocklist_entries": lists["blocklist_entries"],
             "allowlist_entries": lists["allowlist_entries"],
         },
+        "threat_intel": threat_intel.summary(),
         "network_access": False,
-        "note": (
-            "All analysis is local. SecureBrowse does not resolve DNS, fetch pages, "
-            "query reputation services or transmit URLs anywhere."
+        "network_note": (
+            "Threat-intelligence downloads fetch public feed files only. The URL being "
+            "analysed, page contents, browsing history and search queries are never sent "
+            "to any service, and no page is fetched during an analysis."
         ),
     }
 
@@ -65,6 +72,8 @@ def _analyze_validated(parsed, page_signals: dict | None, url: str) -> dict:
     heuristics = evaluate(parsed, features)
     prediction = ml_detector.predict(features.as_vector())
     list_match = blocklist.check(parsed.host)
+    # The threat dataset is a local file lookup: no network access happens here.
+    threat_match = threat_intel.check(parsed.host)
 
     score = score_result(
         heuristic_score=heuristics.score,
@@ -72,6 +81,7 @@ def _analyze_validated(parsed, page_signals: dict | None, url: str) -> dict:
         ml=prediction,
         blocklist=list_match,
         page_signals=page_signals,
+        threat=threat_match,
     )
 
     explanation = build_explanation(
@@ -87,6 +97,15 @@ def _analyze_validated(parsed, page_signals: dict | None, url: str) -> dict:
             f"This host matches your local blocklist entry “{list_match.entry}” "
             f"({list_match.reason}). Confirmed blocklist entries cannot be overridden."
             if score.blocklisted
+            else None
+        ),
+        threat_reason=(
+            f"This host matches the confirmed threat indicator “{threat_match.get('indicator')}” "
+            f"in the local threat-intelligence dataset (source: "
+            f"{threat_match.get('source_name') or 'public feed'}, downloaded "
+            f"{(threat_match.get('updated_at') or '')[:10] or 'previously'}). "
+            "Confirmed threats are blocked before the page loads and cannot be overridden."
+            if score.confirmed_threat
             else None
         ),
     )
@@ -124,6 +143,8 @@ def _analyze_validated(parsed, page_signals: dict | None, url: str) -> dict:
         },
         "ml": prediction.as_dict(),
         "blocklist": list_match.as_dict(),
+        "threat_intel": threat_match,
+        "blocked": score.blocked,
         "explanation": explanation,
         "features": features.as_dict(),
         "observations": features.observations,
@@ -159,6 +180,8 @@ def analyze_url(url: Any, page_signals: dict | None = None) -> dict:
             "heuristics": {"findings": [], "score": 0},
             "ml": {"available": False, "label": "unavailable"},
             "blocklist": {"matched": False, "kind": "none"},
+            "threat_intel": threat_intel.no_match("Analysis was not performed."),
+            "blocked": False,
             "explanation": {
                 "summary": "The supplied value could not be analysed.",
                 "reasons": [],
@@ -186,6 +209,8 @@ def analyze_url(url: Any, page_signals: dict | None = None) -> dict:
             "heuristics": {"findings": [], "score": 0},
             "ml": {"available": False, "label": "unavailable"},
             "blocklist": {"matched": False, "kind": "none"},
+            "threat_intel": threat_intel.no_match("The input was not a valid web address."),
+            "blocked": False,
             "explanation": {
                 "summary": "This input is not a website address SecureBrowse can evaluate.",
                 "reasons": [],
@@ -216,7 +241,7 @@ def analyze_batch(urls: list[Any], page_signals: dict | None = None) -> list[dic
 
 def sort_results(results: list[dict]) -> list[dict]:
     """Sort by level (low → caution → high → unavailable), then score desc."""
-    order = {"low": 0, "caution": 1, "high": 2, "unavailable": 3}
+    order = {"low": 0, "caution": 1, "high": 2, "blocked": 3, "unavailable": 4}
     return sorted(
         results,
         key=lambda item: (order.get(item.get("level", "unavailable"), 3), -int(item.get("score") or 0)),

@@ -25,12 +25,13 @@ and is reached over Chrome Native Messaging.
 | Toolbar shield with a live risk badge | Green / amber / red / grey badge kept in sync with the current tab |
 | Compact popup | Protection toggle, real Scanned / Cautions / Blocked counters (Blocked is clickable), current-tab result, shortcuts into the dashboard |
 | Full Details dashboard | Opens as a full browser tab with a fixed sidebar: Overview, Blocked Websites, URL Scanner, Security Activity, Detection Engine, Local Account & Security, Privacy & Data, About. One large ON/OFF control on Overview; theme and settings shortcuts sit at the bottom of the sidebar |
-| URL analysis | 26 structural features → 21 heuristic rules (+ a stacking rule) + a local Random Forest + a local blocklist |
+| URL analysis | Local threat-intelligence lookup → 26 structural features → 21 heuristic rules (+ a stacking rule) + a local Random Forest + a local blocklist |
+| Threat intelligence | Phishing Army + OpenPhish community feeds downloaded on a schedule, validated, deduplicated and stored locally; confirmed matches become Blocked and cannot be downgraded by the model or an allowlist |
 | Explainable results | Every deducted point maps to a named finding with the concrete value that triggered it |
 | Warning page | Extension-hosted, cannot be spoofed by a website; exactly three actions, and an authenticated one-time override for non-blocklist results |
 | Local account | Username + password + secret key, PBKDF2-SHA256, escalating cooldown, constant-time comparison; stored separately from the protection toggle |
 | Themes | Persistent Light and Dark themes applied to the popup, dashboard and warning page |
-| Pre-request blocking | `declarativeNetRequest` rules generated from the local blocklist (exact `requestDomains`) |
+| Pre-request blocking | `declarativeNetRequest` rules generated from the local blocklist and from confirmed threat matches (exact `requestDomains`, verified by reading the rule set back) |
 | Search-result labels | Labels beside visible results; never re-orders the provider's ranking |
 | Security activity | Domain + redacted path only, search, event-type and risk filters, sorting, JSON export |
 
@@ -38,6 +39,7 @@ and is reached over Chrome Native Messaging.
 
 - No server, no cloud database, no API keys, no OAuth.
 - No external phishing API, no Safe Browsing, no DNS lookups from the detector.
+- The only download is public threat-feed data; no visited URL or search query is ever sent.
 - No page text, form values, cookies or clipboard contents.
 - No `chrome.storage.sync`.
 - It will not claim a site is "guaranteed safe".
@@ -100,6 +102,7 @@ PBL-Project/
 │   │   ├── brand_detector.py       blocklist.py
 │   │   ├── page_signals.py         ml_detector.py
 │   │   ├── risk_scorer.py          explanation_engine.py
+│   │   ├── threat_intel.py         # public feed download + local dataset
 │   │   └── engine.py               # orchestrator
 │   ├── models/                     # trained artifact + SHA-256 metadata
 │   └── resources/brands.json
@@ -153,8 +156,8 @@ Read [`PRIVACY.md`](PRIVACY.md) and [`SECURITY.md`](SECURITY.md).
 
 The two guarantees that matter most:
 
-1. **No egress.** No network library is imported anywhere in the detection
-   engine, and a test enforces it.
+1. **No browsing-data egress.** Only the threat-feed module may touch the
+   network, it downloads feed files only, and tests enforce both.
 2. **No stored secrets.** Only salted PBKDF2 verifiers exist; the password and
    the secret key are both required to override a high-risk warning.
 
@@ -175,17 +178,23 @@ or directly:
 
 The suite covers validation, normalisation, feature extraction, heuristics,
 scoring, the ML contract, native messaging framing (including malformed frames),
-privacy invariants, end-to-end engine behaviour, and static validation of the
-extension package. No live malicious website and no network access are required.
+privacy invariants, end-to-end engine behaviour, threat-feed validation and
+preservation, log-reset behaviour, and static validation of the extension
+package. Every threat-feed test injects its own fetcher, so no network access and
+no live malicious website are required.
 
 ---
 
 ## Known limitations
 
-- Unknown pages cannot be blocked *before* they load — only local blocklist
-  domains are. Everything else is assessed immediately after navigation starts.
-- No certificate inspection, domain age, or reputation data: those would require
-  network requests the project forbids.
+- A domain is only covered by a pre-request blocking rule after it is on the
+  local blocklist or after a threat match has been seen once. Heuristic-only
+  pages are assessed immediately after navigation starts.
+- Threat feeds are community lists: coverage is partial, and false positives are
+  possible. A confirmed feed match is shown as Blocked and cannot be overridden
+  from the interface.
+- No certificate inspection or domain-age data: that would require sending each
+  visited address to a third party, which this project does not do.
 - The local lock protects the override action in SecureBrowse. It is not a
   substitute for OS-level security or full-disk encryption.
 - Windows native-host integration requires the registration step; a bare

@@ -268,6 +268,29 @@ button { font-family: inherit; cursor: pointer; }
 .btn-danger:hover:not(:disabled) { background-color: oklch(var(--destructive) / 0.1); }
 .btn-sm { height: 30px; font-size: 11.5px; padding: 0 10px; border-radius: 8px; }
 .btn-block { width: 100%; }
+
+.rule-list { display: flex; flex-direction: column; margin-top: 10px; }
+.rule-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid oklch(var(--border) / 0.7);
+}
+.rule-row:first-child { border-top: 0; padding-top: 0; }
+.rule-row .record-meta { margin-top: 2px; }
+.rule-row .btn { flex: 0 0 auto; }
+
+.result-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid oklch(var(--border) / 0.7);
+}
+.result-actions .hint { margin: 0; }
 .button-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 .input {
@@ -358,6 +381,7 @@ select.input { appearance: none; }
 .kv:last-child { border-bottom: 0; }
 .kv .k { color: oklch(var(--muted-foreground)); }
 .kv .v { font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+.kv .v.blocky { flex: 1 1 auto; text-align: left; }
 
 .empty {
   padding: 28px 18px;
@@ -383,12 +407,28 @@ select.input { appearance: none; }
 
 .inline-status { display: flex; align-items: center; gap: 9px; margin-top: 12px; font-size: 12.5px; color: oklch(var(--muted-foreground)); }
 .spinner {
+  display: inline-block;
+  flex: 0 0 auto;
   width: 14px; height: 14px; border-radius: 999px;
   border: 2px solid oklch(var(--border));
   border-top-color: oklch(var(--primary));
   animation: spin 0.7s linear infinite;
 }
+.spinner-sm { width: 12px; height: 12px; border-width: 1.5px; }
 @keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 1.8s; }
+}
+
+.threat-source { display: block; font-size: 11.5px; line-height: 1.6; color: oklch(var(--muted-foreground)); }
+.threat-source + .threat-source { margin-top: 2px; }
+.threat-source strong { color: oklch(var(--foreground)); font-weight: 600; }
+
+.btn:focus-visible, .switch:focus-visible, .nav-item:focus-visible, .sidebar-action:focus-visible,
+.link-btn:focus-visible, .power-switch:focus-visible, .reveal:focus-visible {
+  outline: 2px solid oklch(var(--primary));
+  outline-offset: 2px;
+}
 
 /* -------------------------------------------------------------- account etc */
 
@@ -436,6 +476,56 @@ select.input { appearance: none; }
 .checklist svg { flex: 0 0 auto; margin-top: 2px; color: oklch(var(--success)); }
 
 .flow-list { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 12.5px; color: oklch(var(--muted-foreground)); }
+
+/* -------------------------------------------------------------- test lab */
+
+.test-mode-banner {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid oklch(var(--warning) / 0.45);
+  border-radius: 12px;
+  background-color: oklch(var(--warning) / 0.1);
+}
+.test-mode-dot {
+  width: 9px; height: 9px; flex: 0 0 auto;
+  margin-top: 5px;
+  border-radius: 999px;
+  background-color: oklch(var(--warning));
+  box-shadow: 0 0 0 4px oklch(var(--warning) / 0.18);
+}
+.test-mode-title {
+  font-size: 11.5px; font-weight: 700;
+  letter-spacing: 0.08em;
+  color: oklch(var(--warning));
+}
+.test-mode-banner .hint { margin-top: 3px; max-width: 720px; }
+
+.test-runs { display: grid; gap: 10px; }
+.test-run {
+  border: 1px solid oklch(var(--border));
+  border-radius: 11px;
+  padding: 12px 14px;
+  background-color: oklch(var(--secondary) / 0.25);
+}
+.test-run.is-failed { border-color: oklch(var(--destructive) / 0.35); }
+.test-run-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  margin-bottom: 8px;
+}
+.test-run-title { font-size: 12.5px; font-weight: 600; }
+.test-check {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 5px 0;
+  border-top: 1px solid oklch(var(--border) / 0.7);
+  font-size: 12px;
+}
+.test-check:first-of-type { border-top: 0; }
+.test-check .badge { flex: 0 0 auto; }
+.test-check-body { min-width: 0; }
+.test-check-label { font-weight: 600; }
+.test-check-detail { margin-top: 2px; font-size: 11.5px; line-height: 1.5; color: oklch(var(--muted-foreground)); overflow-wrap: anywhere; }
+.test-run-note { margin-top: 8px; font-size: 11.5px; line-height: 1.55; color: oklch(var(--muted-foreground)); }
+.test-run-note strong { color: oklch(var(--foreground)); }
 
 /* ---------------------------------------------------------------- overlays */
 

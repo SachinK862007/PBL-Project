@@ -71,6 +71,7 @@
           </div>
           <span class="badge tone-neutral" id="site-level">Not analysed</span>
         </div>
+        <p class="site-meta" id="site-connection" hidden></p>
         <p class="hint" id="site-summary" style="margin-top: 8px">Open a page to see its local risk assessment.</p>
         <div class="gauge" id="site-gauge" title="Weighted indicator index from the local engine (0 = high risk, 100 = safer). This is not a probability and is produced only from a completed analysis.">
           <svg class="gauge-svg" viewBox="0 0 196 196" aria-hidden="true">
@@ -95,6 +96,26 @@
         </button>
         <div id="home-reasons" class="reasons"></div>
       </section>
+
+      <div class="block-card" id="block-actions" hidden>
+        <div class="block-head">
+          <span class="block-icon" id="block-icon">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield-alert"/></svg>
+          </span>
+          <div class="grow">
+            <p class="block-title" id="block-title">Block Website</p>
+            <p class="block-scope" id="block-scope">Blocks this domain and its subdomains.</p>
+          </div>
+        </div>
+        <div class="block-buttons">
+          <button class="btn btn-block-site" type="button" id="block-site">
+            <span class="spinner spinner-sm" id="block-spinner" hidden></span>
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield-alert"/></svg>
+            <span id="block-site-label">Block Website</span>
+          </button>
+          <button class="btn btn-outline" type="button" id="unblock-site" hidden>Unblock Website</button>
+        </div>
+      </div>
 
       <div class="actions">
         <button class="btn btn-primary" type="button" id="open-details">

@@ -154,6 +154,47 @@ export function reloadEngine() {
   return request(MESSAGE.RELOAD, {}, 2000);
 }
 
+/** Current local threat dataset status — a local file read, no network. */
+export function threatStatus() {
+  return request(MESSAGE.THREAT_STATUS, {}, LIMITS.threatStatusTimeoutMs);
+}
+
+/**
+ * Download and store the public threat feeds. The host owns the timeouts and
+ * validation; this call is allowed to take noticeably longer than a scan.
+ */
+export function threatUpdate() {
+  return request(MESSAGE.THREAT_UPDATE, {}, LIMITS.threatUpdateTimeoutMs);
+}
+
+/** Ask the host to refresh the feeds off the message thread. */
+export function threatRefresh() {
+  return request(MESSAGE.THREAT_REFRESH, {}, LIMITS.threatStatusTimeoutMs);
+}
+
+/** Confirm whether stored rule hosts are still listed in the local dataset. */
+export function threatCheck(hosts) {
+  return request(MESSAGE.THREAT_CHECK, { hosts: hosts.slice(0, LIMITS.threatCheckBatch) }, 4000);
+}
+
+/** Read the temporary Security Test Lab store — a local file read, no network. */
+export function testModeStatus() {
+  return request(MESSAGE.TEST_MODE_STATUS, {}, LIMITS.threatStatusTimeoutMs);
+}
+
+/**
+ * Add the reserved test host to the temporary store. The host cannot be a real
+ * domain: the Python side rejects anything outside the reserved namespace.
+ */
+export function testModeEnable(host) {
+  return request(MESSAGE.TEST_MODE_ENABLE, host ? { host } : {}, LIMITS.threatStatusTimeoutMs);
+}
+
+/** Switch test mode off, optionally deleting the temporary store entirely. */
+export function testModeDisable(remove = false) {
+  return request(MESSAGE.TEST_MODE_DISABLE, { remove: Boolean(remove) }, LIMITS.threatStatusTimeoutMs);
+}
+
 export function closePort() {
   if (port) {
     try {

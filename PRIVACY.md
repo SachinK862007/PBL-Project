@@ -13,8 +13,12 @@ When you open a page or scan an address, the extension sends the URL to the
 local Python engine **over Chrome Native Messaging** — an operating-system pipe
 between two programs on your machine. It is not a network connection.
 
-The engine returns a risk assessment. Nothing is uploaded. There is no endpoint
-to upload to: the detection code contains no network client and no URL to call.
+The engine returns a risk assessment. The URL, page content and search query are
+never sent anywhere: analysis code has no network client and no endpoint to call.
+
+The only network request SecureBrowse makes is downloading public threat-feed
+**files** (see section 7). It sends the feed URL, a fixed User-Agent string and
+nothing else — no address you visit, no cookie, no identifier.
 
 ## 2. What is never collected
 
@@ -24,6 +28,7 @@ SecureBrowse does not collect, transmit or store:
 - cookies, authentication tokens or session identifiers
 - page text, screenshots, images or document contents
 - your full browsing history or a list of every page you visit
+- the addresses you open or scan, or the search terms you type
 - certificates (it never fetches them), IP geolocation or domain registration data
 - any identifier that could link scans across devices
 
@@ -68,10 +73,11 @@ separate from it.
 
 ## 5. Data you control
 
-In **Full Details → Privacy & Data** you can:
+In **Full Details → Privacy & Data** and **Security Activity** you can:
 
 - export a sanitised JSON copy of your security events
-- clear the security log
+- reset the security log (confirmation required; it deletes only the event
+  store, never your account, blocklists, allowlist, settings or threat data)
 - clear the scan cache
 - delete all local data (settings, logs and the protection lock)
 - set a retention period (7 / 30 / 90 / 365 days); expired events are pruned
@@ -94,10 +100,38 @@ Uninstalling the extension removes its `chrome.storage.local` data as well.
 `chrome.storage.sync` is **not** used, so no browser-sync feature can copy your
 security events to a Google account.
 
-## 7. Third parties
+## 7. Threat-intelligence downloads
 
-There are none in the detection path. No reputation API, no Safe Browsing lookup,
-no telemetry, no crash reporting, no advertising.
+To recognise newly reported phishing domains, SecureBrowse downloads two public
+plain-text feeds and stores them locally:
+
+| Feed | What is downloaded | Refresh | Terms |
+|---|---|---|---|
+| Phishing Army | A list of phishing domains, one per line | about every 6 hours | Free for personal and individual use; attribution required |
+| OpenPhish Community Feed | A list of active phishing URLs | about every 6 hours (feed itself updates every 12 h) | Free community feed, non-commercial use, attribution required |
+
+Details:
+
+- The download goes **to** the feed, never the other way round. The only data
+  sent is the feed request itself; no browsing information is transmitted.
+- The dataset is a local JSON file under `python_engine/resources/threat_intel/`
+  when run from source, or under your local application data folder when the
+  native host is packaged. It contains public feed indicators only, never a page
+  you visited.
+- Updates are bounded by timeouts and size limits and are validated before they
+  replace the local file. A failed, empty or corrupt download keeps the last
+  validated dataset.
+- You can turn updates off in **Settings → Download public threat feeds**. The
+  engine then uses the dataset already on disk (or none at all) and keeps working.
+
+The **Detection Engine** panel shows the indicator count, the last successful
+update, per-source status, whether the data is stale, and any update failure.
+
+## 8. Third parties
+
+There are none in the analysis path. No reputation API, no Safe Browsing lookup,
+no telemetry, no crash reporting, no advertising. Threat feeds are attributed in
+`THIRD_PARTY_NOTICES.md`.
 
 The only outbound navigation SecureBrowse can cause is one **you** click: an
 optional "possible official website" link on a scan result, which opens that

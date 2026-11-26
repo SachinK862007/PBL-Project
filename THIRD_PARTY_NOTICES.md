@@ -20,7 +20,7 @@ Git by `.gitignore`, and **no source code was copied** from any of them.
 | 1 | [parth15codes/MySitePeak](https://github.com/parth15codes/MySitePeak) | MIT | URL heuristic scoring, brand-lookalike idea, tooltip/badge UX | No code copied. The *taxonomy* of URL indicators (IP host, punycode, hyphen count, TLD risk) informed our own rule set. |
 | 2 | [0-Anonymous/anti-phish-extension](https://github.com/0-Anonymous/anti-phish-extension) | MIT | Manifest V3 structure, content-script layout, privacy documentation style | No code copied. |
 | 3 | [AdityaP700/URLGuard](https://github.com/AdityaP700/URLGuard) | MIT | TensorFlow.js in-browser model, feature list for URL classification | No code or model reused. We deliberately avoid shipping a JS model and use a Python Random Forest instead. |
-| 4 | [0xRaiven/phishGuard](https://github.com/0xRaiven/phishGuard) | Apache-2.0 | Python detector package layout, rule/severity structure, brand similarity approach | No code copied. We rejected its `socket.gethostbyname` DNS lookups because SecureBrowse must make no network requests. |
+| 4 | [0xRaiven/phishGuard](https://github.com/0xRaiven/phishGuard) | Apache-2.0 | Python detector package layout, rule/severity structure, brand similarity approach | No code copied. We rejected its `socket.gethostbyname` DNS lookups; SecureBrowse only downloads feed files (see section 4a). |
 
 ### Components deliberately **not** reused
 
@@ -30,7 +30,7 @@ Git by `.gitignore`, and **no source code was copied** from any of them.
 | `js/tf.min.js` + `tfjs_model/` | URLGuard | Adds ~1 MB of vendored JS and a JS build step; the project spec calls for local Python inference. |
 | `data/alexa_top1m.csv`, `tranco_top_100k.txt`, `kaggle_phishing.csv` | phishGuard | Dataset licences not established in the repository, and redistribution rights are unclear. |
 | DNS resolution (`socket.gethostbyname`) | phishGuard | Would transmit the scanned domain to a resolver — forbidden by the privacy requirement. |
-| Threat-intelligence modules | phishGuard | Require external APIs and keys — forbidden. |
+| Threat-intelligence modules | phishGuard | Require external APIs and keys. SecureBrowse instead downloads two open, key-free feeds through `threat_intel.py` (section 4a). |
 
 ---
 
@@ -68,12 +68,29 @@ Exact pinned versions are in `requirements.txt`.
 
 ---
 
+## 4a. Threat-intelligence feeds (runtime download, not vendored)
+
+SecureBrowse downloads these datasets at runtime, validates them, and stores a
+derived local indicator file. **No feed content is committed to this
+repository** (`python_engine/resources/threat_intel/` is git-ignored).
+
+| Feed | URL | Licence / terms | Attribution |
+|---|---|---|---|
+| Phishing Army | `https://phishing.army/download/phishing-army-domains.txt` | Free for personal and individual use; commercial users remain responsible for upstream terms (https://phishing.army/license/) | "Phishing Army (phishing.army) and its upstream sources" |
+| OpenPhish Community Feed | `https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt` | Free community feed, **non-commercial use only**, subject to https://openphish.com/terms.html | "OpenPhish (openphish.com)" |
+
+Both feeds are plain-text downloads that require no API key. The engine keeps
+working with no dataset at all (threat status shows *Unavailable*), and updates
+can be disabled in Settings. Attribution is shown in **Detection Engine → Threat
+intelligence**.
+
 ## 4. Data
 
 | Data | Origin | Licence position |
 |---|---|---|
 | `python_engine/resources/brands.json` | Hand-written for this project: brand names and their public websites | Original compilation. Brand names and domain names are factual references, not trademarks claimed by this project. |
 | `extension/data/local_blocklist.json` | Ships empty; it only holds entries the user adds | Original work. Contains **no** third-party threat-feed content. |
+| `python_engine/resources/threat_intel/*` | Downloaded at runtime from the two public feeds above | Not distributed with this project. Generated locally; git-ignored. |
 | `extension/data/local_allowlist.json` | Ships empty; it only holds entries the user adds | Original work. |
 | `ml_training/dataset.py` output | Generated at runtime by our own template generator | Original synthetic data. No real browsing data, no scraped corpus, no third-party dataset. |
 

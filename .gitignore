@@ -43,6 +43,10 @@ data/processed/
 local_models/
 profile/
 
+# Downloaded threat-intelligence datasets and their status sidecar (regenerated
+# at runtime from public feeds; never commit feed content)
+python_engine/resources/threat_intel/
+
 # Local databases (IndexedDB exports, SQLite scratch files)
 *.sqlite3
 *.db

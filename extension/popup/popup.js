@@ -17,19 +17,22 @@ const state = {
   events: [],
   tab: null,
   tabState: null,
+  blockState: { status: 'idle', host: '', kind: 'none', message: '' },
 };
 
 const LEVEL_TONE = {
   low: 'tone-success',
   caution: 'tone-warning',
   high: 'tone-danger',
+  blocked: 'tone-danger',
   unavailable: 'tone-neutral',
 };
 
 const LEVEL_META = {
-  low: { label: 'SAFE', color: 'oklch(var(--success))' },
-  caution: { label: 'CAUTION', color: 'oklch(var(--warning))' },
+  low: { label: 'LOW RISK', color: 'oklch(var(--success))' },
+  caution: { label: 'MEDIUM RISK', color: 'oklch(var(--warning))' },
   high: { label: 'HIGH RISK', color: 'oklch(var(--destructive))' },
+  blocked: { label: 'BLOCKED', color: 'oklch(var(--destructive))' },
 };
 const GAUGE_ARC = 0.78;
 const GAUGE_CIRCUMFERENCE = 2 * Math.PI * 92;
@@ -145,7 +148,99 @@ function renderScore(score, level) {
   animateScore(target, $('site-score'));
 }
 
+/**
+ * One block control, five honest states. "Blocked" is only shown after the
+ * service worker has read the rule back from Chrome's dynamic rule set.
+ */
+function renderBlock() {
+  const scannable = Boolean(state.tab?.url && /^https?:/i.test(state.tab.url));
+  const row = $('block-actions');
+  row.hidden = !(scannable && state.tabState?.result);
+  if (row.hidden) return;
+
+  const host = (() => {
+    try {
+      return new URL(state.tab.url).hostname.replace(/^www\./, '');
+    } catch {
+      return '';
+    }
+  })();
+  const enabled = Boolean(state.settings?.protectionEnabled);
+  const block = state.blockState || { status: 'idle' };
+  const blocked = block.status === 'blocked';
+  const loading = block.status === 'loading';
+  const failed = block.status === 'error';
+  const confirmedThreat = blocked && block.kind === 'threat';
+
+  const titleNode = $('block-title');
+  const scopeNode = $('block-scope');
+  const blockButton = $('block-site');
+  const unblockButton = $('unblock-site');
+  const labelNode = $('block-site-label');
+  const spinner = $('block-spinner');
+
+  row.classList.toggle('is-danger', blocked || failed);
+  blockButton.classList.toggle('is-error', failed);
+  blockButton.classList.toggle('is-loading', loading);
+  spinner.hidden = !loading;
+
+  blockButton.hidden = blocked;
+  unblockButton.hidden = !blocked || confirmedThreat;
+  blockButton.disabled = !enabled || loading;
+  unblockButton.disabled = !enabled || loading;
+
+  if (loading) {
+    titleNode.textContent = 'Updating Protection…';
+    labelNode.textContent = 'Updating Protection…';
+    scopeNode.textContent = 'Waiting for Chrome to confirm the blocking rule.';
+    return;
+  }
+
+  if (failed) {
+    titleNode.textContent = 'Could Not Block';
+    labelNode.textContent = 'Could Not Block';
+    scopeNode.textContent = block.message || 'Chrome did not install the blocking rule, so nothing was blocked.';
+    return;
+  }
+
+  if (blocked) {
+    titleNode.textContent = 'Blocked';
+    labelNode.textContent = 'Blocked';
+    scopeNode.innerHTML = confirmedThreat
+      ? `Confirmed threat indicator for <strong>${esc(block.host || host)}</strong>. Chrome stops this domain and its subdomains, and the rule cannot be removed here.`
+      : `Chrome blocks <strong>${esc(block.host || host)}</strong> and all of its subdomains before the page loads.`;
+    return;
+  }
+
+  if (!enabled) {
+    titleNode.textContent = 'Block Website';
+    labelNode.textContent = 'Block Website';
+    scopeNode.textContent = 'Protection is OFF, so Chrome is not enforcing blocking rules. Turn protection on to block or unblock.';
+    return;
+  }
+
+  titleNode.textContent = 'Block Website';
+  labelNode.textContent = 'Block Website';
+  scopeNode.innerHTML = `Blocks <strong>${esc(host)}</strong> and all of its subdomains in Chrome, not just this page.`;
+}
+
+function renderConnection(result) {
+  const node = $('site-connection');
+  if (!result || !result.scheme) {
+    node.hidden = true;
+    node.textContent = '';
+    return;
+  }
+  const secure = result.scheme === 'https';
+  node.hidden = false;
+  node.classList.toggle('is-warning', !secure);
+  node.textContent = secure
+    ? 'Connection: encrypted (HTTPS) — TLS is not independently verified'
+    : 'Connection: not encrypted (HTTP)';
+}
+
 function renderSite() {
+  renderBlock();
   const result = state.tabState?.result || null;
   const domainNode = $('site-domain');
   const levelNode = $('site-level');
@@ -160,6 +255,7 @@ function renderSite() {
     domainNode.textContent = state.tab?.url ? 'Internal browser page' : 'No active website';
     levelNode.textContent = 'Not analysed';
     levelNode.className = 'badge tone-neutral';
+    renderConnection(null);
     renderScore(null, null);
     summaryNode.textContent = 'Open an ordinary website to scan it.';
     reasonsNode.innerHTML = '';
@@ -176,6 +272,7 @@ function renderSite() {
     })();
     levelNode.textContent = state.tabState?.status === 'analyzing' ? 'Analysing…' : 'Not analysed';
     levelNode.className = 'badge tone-neutral';
+    renderConnection(null);
     renderScore(null, null);
     summaryNode.textContent = state.tabState?.status === 'analyzing'
       ? 'The local engine is analysing this page.'
@@ -186,13 +283,20 @@ function renderSite() {
 
   const unavailable = result.analysis_complete === false;
   domainNode.textContent = result.display_host || result.domain || state.tab.url;
-  levelNode.textContent = unavailable ? 'Analysis Unavailable' : result.label || '—';
-  levelNode.className = `badge ${unavailable ? 'tone-neutral' : LEVEL_TONE[result.level] || 'tone-neutral'}`;
+  levelNode.textContent = unavailable
+    ? 'Analysis Unavailable'
+    : result.blocked
+      ? 'Blocked'
+      : result.label || '—';
+  levelNode.className = `badge ${unavailable ? 'tone-neutral' : result.blocked ? 'tone-danger' : LEVEL_TONE[result.level] || 'tone-neutral'}`;
+  renderConnection(result);
   renderScore(unavailable ? null : Math.round(Number(result.score) || 0), unavailable ? null : result.level);
   summaryNode.textContent = result.explanation?.summary
     || (unavailable ? 'The engine did not answer. No safety claim is made.' : '');
 
-  const reasons = result.explanation?.reasons || [];
+  // Informational notes (for example "HTTPS in address") describe the
+  // connection, not a warning. Connection state has its own line above.
+  const reasons = (result.explanation?.reasons || []).filter((reason) => reason.tone !== 'info');
   reasonsNode.innerHTML = reasons.slice(0, 3).map((reason) => `
     <p class="reason">
       <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-alert"/></svg>
@@ -201,6 +305,78 @@ function renderSite() {
 }
 
 /* ------------------------------------------------------------------ actions */
+
+async function loadBlockState() {
+  if (!state.tab?.id || !/^https?:/i.test(state.tab.url || '')) {
+    state.blockState = { status: 'idle', host: '', kind: 'none' };
+    return;
+  }
+  const response = await send({ type: 'sb:isBlocked', url: state.tab.url });
+  if (response?.ok && response.blocked) {
+    state.blockState = {
+      status: 'blocked',
+      host: response.entry?.host || '',
+      kind: response.kind || 'block',
+      removable: Boolean(response.removable),
+    };
+  } else {
+    state.blockState = { status: 'idle', host: '', kind: 'none' };
+  }
+}
+
+async function blockCurrentSite() {
+  if (!state.tab?.url) return;
+  const previous = state.blockState;
+  state.blockState = { status: 'loading', host: previous.host || '', kind: 'none' };
+  renderBlock();
+
+  const response = await send({ type: 'sb:blockSite', url: state.tab.url, tabId: state.tab.id });
+  if (!response?.ok) {
+    state.blockState = {
+      status: 'error',
+      host: previous.host || '',
+      kind: 'none',
+      message: response?.message || 'Chrome did not install the blocking rule.',
+    };
+    renderBlock();
+    toast(response?.message || 'The blocking rule was not installed.');
+    return;
+  }
+
+  await loadBlockState();
+  renderBlock();
+  toast(
+    response.already
+      ? `${response.host} is already blocked`
+      : `${response.host} blocked — domain and subdomains`,
+  );
+  state.events = await getEvents();
+  renderStats();
+}
+
+async function unblockCurrentSite() {
+  const host = state.blockState?.host;
+  if (!host) return;
+  const previous = state.blockState;
+  state.blockState = { status: 'loading', host, kind: previous.kind };
+  renderBlock();
+
+  const response = await send({ type: 'sb:unblockSite', host });
+  if (!response?.ok) {
+    state.blockState = {
+      status: 'error',
+      host,
+      kind: 'none',
+      message: response?.message || 'Chrome still reports the rule as active.',
+    };
+    renderBlock();
+    toast(response?.message || 'The blocking rule could not be removed.');
+    return;
+  }
+  await loadBlockState();
+  renderBlock();
+  toast(`${response.host} unblocked`);
+}
 
 async function toggleProtection() {
   const enabled = !state.settings?.protectionEnabled;
@@ -274,6 +450,8 @@ function wire() {
   $('stat-blocked').addEventListener('click', () => openDetailsPage('blocked'));
   $('protection-switch').addEventListener('click', toggleProtection);
   $('scan-site').addEventListener('click', scanCurrentPage);
+  $('block-site').addEventListener('click', blockCurrentSite);
+  $('unblock-site').addEventListener('click', unblockCurrentSite);
 }
 
 async function main() {
@@ -286,6 +464,7 @@ async function main() {
   renderStats();
 
   await loadActiveTab();
+  await loadBlockState();
   renderSite();
 }
 

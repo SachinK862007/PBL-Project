@@ -21,7 +21,7 @@ import {
   validateSecretKeyRules,
   validateUsernameRules,
 } from '../lib/lock.js';
-import { clearEvents, getEvents, getSettings } from '../lib/storage.js';
+import { getEvents, getSettings } from '../lib/storage.js';
 import { applyTheme, currentTheme, initTheme, saveTheme } from '../lib/theme.js';
 
 const $ = (id) => document.getElementById(id);
@@ -30,6 +30,7 @@ const LEVEL_TONE = {
   low: 'tone-success',
   caution: 'tone-warning',
   high: 'tone-danger',
+  blocked: 'tone-danger',
   unavailable: 'tone-neutral',
   info: 'tone-neutral',
 };
@@ -43,6 +44,9 @@ const EVENT_LABEL = {
   [EVENT_TYPE.PROTECTION_ON]: 'Protection enabled',
   [EVENT_TYPE.PROTECTION_OFF]: 'Protection disabled',
   [EVENT_TYPE.FAILED]: 'Detection error',
+  [EVENT_TYPE.BLOCKLIST_ADD]: 'Blocklist updated',
+  [EVENT_TYPE.BLOCKLIST_REMOVE]: 'Blocklist updated',
+  [EVENT_TYPE.THREAT_UPDATE]: 'Threat intelligence',
 };
 
 const SECTIONS = {
@@ -52,6 +56,7 @@ const SECTIONS = {
   activity: ['Security Activity', 'Every event recorded on this device.'],
   settings: ['Protection Settings', 'Control real-time protection and local retention.'],
   engine: ['Detection Engine', 'Native host, heuristics and model status.'],
+  testlab: ['Security Test Lab', 'Prove the real detection and blocking paths with a reserved test host.'],
   account: ['Local Account & Security', 'Credentials used for one-time high-risk overrides.'],
   privacy: ['Privacy & Data Management', 'What is stored locally and how to remove it.'],
   about: ['About SecureBrowse', 'Version, architecture, permissions and limits.'],
@@ -63,8 +68,14 @@ const state = {
   events: [],
   health: null,
   tabState: null,
+  blocklist: [],
+  blocklistLoaded: false,
+  threat: null,
+  threatRules: 0,
   section: 'overview',
   accountMode: null,
+  test: null,
+  testRunning: null,
 };
 
 /* ------------------------------------------------------------------ helpers */
@@ -141,9 +152,37 @@ async function loadHealth() {
     info: response?.info || null,
     reason: response?.reason || null,
     blocklistSize: Number(response?.blocklistSize) || 0,
+    rules: Number(response?.rules) || 0,
+    blockRules: Number(response?.blockRules) || 0,
+    threatRules: Number(response?.threatRules) || 0,
     rulesReady: Boolean(response?.rulesReady),
+    threat: response?.threat || response?.info?.threat_intel || null,
   };
+  if (state.health.threat) state.threat = state.health.threat;
   return state.health;
+}
+
+async function loadThreatStatus() {
+  const response = await send({ type: 'sb:threatStatus' });
+  if (response?.ok && response.status) state.threat = response.status;
+  else if (response?.status) state.threat = response.status;
+  return state.threat;
+}
+
+async function loadTestLab() {
+  const response = await send({ type: 'sb:testStatus' });
+  state.test = response?.ok
+    ? response
+    : {
+        ok: false,
+        enabled: false,
+        indicators: 0,
+        testRules: 0,
+        results: [],
+        engineOk: false,
+        engineError: response?.message || 'The service worker did not answer.',
+      };
+  return state.test;
 }
 
 function computeStats() {
@@ -153,15 +192,24 @@ function computeStats() {
   ).length;
   const warnings = events.filter((event) => event.eventType === EVENT_TYPE.WARNING).length;
   const high = events.filter((event) => event.level === LEVEL.HIGH).length;
+  // A blocked navigation is a block, not a scan: only real assessments count
+  // here, so the two numbers cannot inflate each other.
   const scanned = events.filter(
-    (event) => event.level !== 'info' && event.eventType !== EVENT_TYPE.FAILED,
+    (event) =>
+      event.level !== 'info' &&
+      event.eventType !== EVENT_TYPE.FAILED &&
+      event.action !== 'Blocked',
   ).length;
   return { scanned, blocked, warnings, high };
 }
 
 function lastSuccessfulScanTime() {
   const event = state.events.find(
-    (entry) => entry.level !== 'info' && entry.eventType !== EVENT_TYPE.FAILED && eventStamp(entry),
+    (entry) =>
+      entry.level !== 'info' &&
+      entry.eventType !== EVENT_TYPE.FAILED &&
+      entry.action !== 'Blocked' &&
+      eventStamp(entry),
   );
   return event ? eventTime(event) : null;
 }
@@ -197,6 +245,10 @@ function showSection(name, { updateHash = true } = {}) {
   if (key === 'activity') renderActivity();
   if (key === 'settings') renderSettings();
   if (key === 'engine') renderEngine();
+  if (key === 'testlab') {
+    renderTestLab();
+    loadTestLab().then(() => renderTestLab());
+  }
   if (key === 'account') renderAccount();
   if (key === 'privacy') renderPrivacy();
   if (key === 'about') renderAbout();
@@ -274,7 +326,7 @@ function renderCurrentSite() {
     ? 'The local engine did not answer. No safety claim is made.'
     : 'No explanation was returned with this result.'));
 
-  const reasons = result.explanation?.reasons || [];
+  const reasons = (result.explanation?.reasons || []).filter((reason) => reason.tone !== 'info');
   reasonsNode.innerHTML = reasons.slice(0, 5).map((reason) => `
     <p class="reason-item">
       <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-alert"/></svg>
@@ -338,7 +390,52 @@ function matchesSearch(event, needle) {
   return haystack.includes(needle);
 }
 
-function renderBlocked() {
+async function loadBlocklist() {
+  const response = await send({ type: 'sb:getBlocklist' });
+  state.blocklist = response?.ok ? response.entries || [] : [];
+  state.threatRules = Number(response?.threatRules) || 0;
+  state.blocklistLoaded = true;
+  return state.blocklist;
+}
+
+function renderRules() {
+  const list = $('blocklist-rules');
+  const empty = $('blocklist-rules-empty');
+  const entries = state.blocklist;
+
+  const paused = state.settings?.protectionEnabled === false;
+  setText(
+    $('blocklist-rules-count'),
+    `${entries.length} ${entries.length === 1 ? 'rule' : 'rules'}${paused ? ' · not enforced while protection is OFF' : ''}`,
+  );
+  visible(empty, entries.length === 0);
+  visible(list, entries.length > 0);
+
+  list.innerHTML = entries.map((entry) => {
+    const threat = entry.source === 'threat';
+    const label = threat
+      ? 'Confirmed threat'
+      : entry.source === 'manual'
+        ? 'Added by you'
+        : 'Bundled with SecureBrowse';
+    return `
+    <div class="rule-row">
+      <div class="grow">
+        <p class="record-domain mono">${esc(entry.host)}</p>
+        <p class="record-meta">${label}${entry.reason && !threat ? ` · ${esc(entry.reason)}` : ''}</p>
+      </div>
+      <span class="badge ${threat ? 'tone-danger' : 'tone-neutral'}">${threat ? 'Confirmed threat' : 'Domain + subdomains'}</span>
+      ${entry.source === 'manual' && entry.removable !== false
+        ? `<button class="btn btn-outline btn-sm" type="button" data-unblock="${esc(entry.host)}">Unblock Website</button>`
+        : '<span class="hint">Read-only</span>'}
+    </div>`;
+  }).join('');
+}
+
+async function renderBlocked() {
+  if (!state.blocklistLoaded) await loadBlocklist();
+  renderRules();
+
   const query = $('blocked-search').value.trim().toLowerCase();
   const level = $('blocked-filter').value;
   const sort = $('blocked-sort').value;
@@ -358,8 +455,9 @@ function renderBlocked() {
 
   list.innerHTML = records.map((event) => {
     const id = esc(event.id);
-    const reasons = (event.reasons || []).length
-      ? `<ul class="reason-list">${event.reasons.map((reason) => `<li><span class="reason-bullet"></span><span><strong>${esc(reason.label)}</strong> — ${esc(reason.detail)}</span></li>`).join('')}</ul>`
+    const stored = (event.reasons || []).filter((reason) => reason.tone !== 'info');
+    const reasons = stored.length
+      ? `<ul class="reason-list">${stored.map((reason) => `<li><span class="reason-bullet"></span><span><strong>${esc(reason.label)}</strong> — ${esc(reason.detail)}</span></li>`).join('')}</ul>`
       : '<p class="hint" style="margin-top:8px">No individual indicators were stored for this event.</p>';
     return `
       <article class="record">
@@ -428,8 +526,9 @@ function renderActivity() {
 
   list.innerHTML = records.map((event) => {
     const id = esc(event.id);
-    const reasons = (event.reasons || []).length
-      ? `<ul class="reason-list">${event.reasons.map((reason) => `<li><span class="reason-bullet"></span><span><strong>${esc(reason.label)}</strong> — ${esc(reason.detail)}</span></li>`).join('')}</ul>`
+    const stored = (event.reasons || []).filter((reason) => reason.tone !== 'info');
+    const reasons = stored.length
+      ? `<ul class="reason-list">${stored.map((reason) => `<li><span class="reason-bullet"></span><span><strong>${esc(reason.label)}</strong> — ${esc(reason.detail)}</span></li>`).join('')}</ul>`
       : '';
     return `
       <article class="record">
@@ -471,9 +570,26 @@ function resultTone(result) {
   return LEVEL_TONE[result?.level] || 'tone-neutral';
 }
 
+function connectionStatus(result) {
+  if (!result?.scheme) return 'Unknown';
+  return result.scheme === 'https'
+    ? 'Encrypted (HTTPS) — TLS is not independently verified'
+    : 'Not encrypted (HTTP) — connection security only, not a risk verdict';
+}
+
+function blockingStatus(result) {
+  if (result?.threat_intel?.matched) {
+    return `Confirmed threat — Chrome rule installed for ${result.threat_intel.indicator || result?.domain}`;
+  }
+  if (result?.blocked || (result?.blocklist?.matched && result.blocklist?.kind === 'block')) {
+    return `Blocked by the local rule for ${result?.blocklist?.entry || result?.domain || 'this host'}`;
+  }
+  return 'No local blocking rule';
+}
+
 function resultCard(result) {
   const unavailable = result?.analysis_complete === false;
-  const reasons = result?.explanation?.reasons || [];
+  const reasons = (result?.explanation?.reasons || []).filter((reason) => reason.tone !== 'info');
   return `
     <div class="result-card">
       <div class="result-head">
@@ -483,14 +599,85 @@ function resultCard(result) {
       </div>
       <p class="hint" style="margin-top:6px">${esc(result?.explanation?.summary || (unavailable ? 'The local engine did not answer. No safety claim is made.' : ''))}</p>
       ${reasons.length ? `<ul class="reason-list">${reasons.slice(0, 8).map((reason) => `<li><span class="reason-bullet"></span><span><strong>${esc(reason.label)}</strong> — ${esc(reason.detail)}</span></li>`).join('')}</ul>` : ''}
+      ${result?.analysis_complete === false || !result?.domain ? '' : `
+      <div class="result-actions">
+        ${result?.threat_intel?.matched
+          ? '<span class="hint"><strong>Confirmed threat.</strong> A verified blocking rule is installed for this domain; it cannot be removed or overridden.</span>'
+          : result?.blocked || (result?.blocklist?.matched && result.blocklist?.kind === 'block')
+            ? '<span class="hint">A local blocking rule already covers this domain. Manage it under Blocked Websites.</span>'
+            : `<button class="btn btn-outline btn-sm" type="button" data-block-host="${esc(result.domain)}">Block Website</button>
+               <span class="hint">Blocks <strong>${esc(result.domain)}</strong> and all of its subdomains in Chrome.</span>`}
+      </div>`}
       <div class="kv-grid">
         <div class="kv"><span class="k">Engine</span><span class="v">v${esc(result?.engine?.version || ENGINE_VERSION)}</span></div>
         <div class="kv"><span class="k">Model</span><span class="v">${result?.ml?.available ? `${esc(result.ml.label)} · ${Number(result.ml.probability_phishing ?? 0).toFixed(3)}` : 'unavailable'}</span></div>
         <div class="kv"><span class="k">Scan time</span><span class="v tabular">${result?.engine?.timing_ms ?? '—'} ms</span></div>
+        <div class="kv"><span class="k">Connection</span><span class="v">${esc(connectionStatus(result))}</span></div>
+        <div class="kv"><span class="k">Blocking status</span><span class="v">${esc(blockingStatus(result))}</span></div>
+        <div class="kv"><span class="k">Threat intelligence</span><span class="v">${result?.threat_intel?.matched ? `match: ${esc(result.threat_intel.indicator)} (${esc(result.threat_intel.source_name || result.threat_intel.source || 'feed')}${result.threat_intel.stale ? ', stale dataset' : ''})` : 'no match'}</span></div>
         <div class="kv"><span class="k">Local blocklist</span><span class="v">${result?.blocklist?.matched && result.blocklist.kind === 'block' ? `match: ${esc(result.blocklist.entry)}` : 'no match'}</span></div>
         <div class="kv"><span class="k">Stored URL</span><span class="v mono" style="font-size:11px">${esc(result?.redacted_url || result?.domain || '')}</span></div>
       </div>
     </div>`;
+}
+
+async function blockDomain(host, button) {
+  if (!host) return;
+  const original = button?.innerHTML;
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Updating Protection…';
+  }
+  const response = await send({ type: 'sb:blockSite', host });
+
+  if (!response?.ok) {
+    if (button && original) {
+      button.disabled = false;
+      button.textContent = 'Could Not Block';
+      setTimeout(() => {
+        if (button.isConnected && original) button.innerHTML = original;
+      }, 2600);
+    }
+    toast(response?.message || 'Chrome did not install the blocking rule.');
+    return;
+  }
+
+  toast(
+    response.already
+      ? `${response.host} is already blocked`
+      : `${response.host} blocked — domain and subdomains`,
+  );
+  await loadBlocklist();
+  renderRules();
+  await loadEvents();
+  renderOverview();
+  loadHealth().then(() => renderOverview());
+}
+
+async function unblockDomain(host, button) {
+  if (!host) return;
+  const original = button?.innerHTML;
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Updating Protection…';
+  }
+  const response = await send({ type: 'sb:unblockSite', host });
+
+  if (!response?.ok) {
+    if (button && original) {
+      button.disabled = false;
+      button.innerHTML = original;
+    }
+    toast(response?.message || 'Chrome still reports the rule as active.');
+    return;
+  }
+
+  toast(`${response.host} unblocked`);
+  await loadBlocklist();
+  renderRules();
+  await loadEvents();
+  renderOverview();
+  loadHealth().then(() => renderOverview());
 }
 
 async function runScan(event) {
@@ -615,6 +802,26 @@ function renderEngine() {
       ? `${info.lists.blocklist_entries} blocked · ${info.lists.allowlist_entries} allowed`
       : `${health?.blocklistSize ?? 0} blocked`,
   );
+  setText(
+    $('engine-heuristic'),
+    info?.heuristics
+      ? `Active — ${info.heuristics.rules} checks`
+      : online
+        ? 'Active'
+        : '—',
+  );
+  setText(
+    $('engine-network'),
+    'Threat-feed downloads only — addresses you visit are never sent',
+  );
+  setText(
+    $('engine-installed-rules'),
+    state.health?.rulesReady && health?.rules != null
+      ? `${health.rules} installed in Chrome`
+      : health?.rules
+        ? `${health.rules} installed · not verified`
+        : '—',
+  );
   setText($('engine-last'), lastSuccessfulScanTime() || 'None yet');
 
   const errorNode = $('engine-error');
@@ -647,6 +854,135 @@ function renderEngine() {
     metrics?.accuracy != null ? `${(Number(metrics.accuracy) * 100).toFixed(2)}% on synthetic test split` : '—',
   );
   if (metrics?.caveat) setText($('model-caveat'), metrics.caveat);
+
+  renderThreat();
+}
+
+const THREAT_STATE = {
+  active: { label: 'Active', tone: 'tone-success', text: 'Active — checked locally on every analysis' },
+  stale: { label: 'Stale', tone: 'tone-warning', text: 'Active, but the dataset is stale' },
+  disabled: { label: 'Disabled', tone: 'tone-neutral', text: 'Disabled in Settings — no feed downloads' },
+  unavailable: { label: 'Unavailable', tone: 'tone-neutral', text: 'Unavailable — no validated dataset on this device' },
+};
+
+function formatAge(hours) {
+  if (hours == null || !Number.isFinite(Number(hours))) return 'unknown age';
+  const value = Number(hours);
+  if (value < 1) return `${Math.max(1, Math.round(value * 60))} min old`;
+  if (value < 48) return `${Math.round(value)} h old`;
+  return `${Math.round(value / 24)} days old`;
+}
+
+function renderThreat() {
+  const threat = state.threat;
+  const badge = $('threat-badge');
+  const errorNode = $('threat-error');
+  if (!badge) return;
+
+  if (!threat) {
+    badge.textContent = 'Checking…';
+    badge.className = 'badge tone-neutral';
+    setText($('threat-status'), 'Waiting for the local engine');
+    setText($('threat-indicators'), '—');
+    setText($('threat-updated'), '—');
+    setText($('threat-freshness'), '—');
+    setText($('threat-sources'), '—');
+    setText($('threat-attempt'), '—');
+    return;
+  }
+
+  const key = threat.display_status || threat.status || 'unavailable';
+  const meta = THREAT_STATE[key] || THREAT_STATE.unavailable;
+  badge.textContent = meta.label;
+  badge.className = `badge ${meta.tone}`;
+
+  setText($('threat-status'), meta.text);
+  setText($('threat-indicators'), Number(threat.indicators) || 0);
+  setText($('threat-updated'), threat.updated_at ? formatDateTime(threat.updated_at) : 'Never');
+  setText(
+    $('threat-freshness'),
+    threat.indicators
+      ? `${threat.stale ? 'Stale' : 'Fresh'} — ${formatAge(threat.age_hours)}. Refresh after ${threat.refresh_after_hours} h; stale after ${threat.stale_after_hours} h.`
+      : 'No dataset yet.',
+  );
+
+  const sources = threat.sources || [];
+  $('threat-sources').innerHTML = sources.length
+    ? sources
+        .map((source) => {
+          const stateText =
+            source.last_ok === true
+              ? 'updated'
+              : source.last_ok === false
+                ? `failed${source.last_error ? `: ${source.last_error}` : ''}`
+                : 'not downloaded yet';
+          return `<span class="threat-source"><strong>${esc(source.name)}</strong> — ${esc(stateText)} · ${Number(source.indicators) || 0} local indicators</span>`;
+        })
+        .join('')
+    : '<span class="threat-source">No sources recorded.</span>';
+
+  const attempt = threat.last_attempt;
+  setText(
+    $('threat-attempt'),
+    threat.updating
+      ? 'Update in progress — downloading public feed files…'
+      : attempt
+        ? `${attempt.ok ? 'Last update succeeded' : 'Last update failed'} — ${formatDateTime(attempt.at)}${attempt.message ? `. ${attempt.message}` : ''}`
+        : 'No update has been attempted yet.',
+  );
+
+  const installed = state.health?.threatRules ?? state.threatRules;
+  setText($('threat-rules'), `${Number(installed) || 0} domain${Number(installed) === 1 ? '' : 's'}`);
+
+  if (threat.attribution?.length) {
+    setText(
+      $('threat-note'),
+      `Sources: ${threat.attribution.join(' · ')}. Only feed files are downloaded; the addresses you visit are never sent.`,
+    );
+  }
+
+  if (key !== 'unavailable' || threat.indicators) {
+    errorNode.hidden = true;
+  } else if (threat.last_attempt?.ok === false) {
+    errorNode.hidden = false;
+    errorNode.textContent = threat.last_attempt.message || 'The last threat-intelligence update failed.';
+  }
+}
+
+async function updateThreatIntel() {
+  const button = $('threat-update');
+  if (!button || button.disabled) return;
+  const text = $('threat-update-text');
+  const spinner = $('threat-spinner');
+  const errorNode = $('threat-error');
+
+  button.disabled = true;
+  spinner.hidden = false;
+  text.textContent = 'Updating…';
+  errorNode.hidden = true;
+
+  const response = await send({ type: 'sb:threatUpdate' });
+
+  spinner.hidden = true;
+  text.textContent = 'Update Threat Intelligence';
+  button.disabled = false;
+
+  if (!response?.ok) {
+    errorNode.hidden = false;
+    errorNode.textContent = response?.message || 'The update failed.';
+    if (response?.status) state.threat = response.status;
+    renderThreat();
+    toast(response?.message || 'Threat-intelligence update failed');
+    return;
+  }
+
+  if (response.status) state.threat = response.status;
+  await loadHealth();
+  await loadBlocklist();
+  renderThreat();
+  renderEngine();
+  renderBlocked();
+  toast(`Threat intelligence updated — ${Number(response.indicators) || 0} indicators`);
 }
 
 async function testEngine() {
@@ -657,6 +993,212 @@ async function testEngine() {
   renderEngine();
   renderOverview();
   toast(state.health?.online ? 'Engine responded' : 'Engine did not respond');
+}
+
+/* --------------------------------------------------------------- test lab */
+
+function renderTestLab() {
+  const lab = state.test;
+  const enabled = Boolean(lab?.enabled);
+  const running = Boolean(lab?.running) || Boolean(state.testRunning);
+
+  visible($('test-mode-banner'), enabled);
+
+  const badge = $('test-status-badge');
+  badge.textContent = enabled ? 'Test mode active' : 'Disabled';
+  badge.className = `badge ${enabled ? 'tone-warning' : 'tone-neutral'}`;
+
+  setText(
+    $('test-mode-state'),
+    enabled
+      ? 'Enabled — temporary test indicators are active'
+      : 'Disabled — no test indicator exists and no test rule is installed',
+  );
+  setText($('test-host'), lab?.host || 'securebrowse-test.invalid');
+  setText($('test-indicator-count'), enabled ? Number(lab?.indicators) || 0 : 0);
+  setText($('test-rule-count'), Number(lab?.testRules) || 0);
+  setText(
+    $('test-engine-state'),
+    lab?.engineOk
+      ? enabled
+        ? 'Connected — temporary test store active'
+        : 'Connected — test store off'
+      : `Unavailable — ${lab?.engineError || 'the local engine did not answer'}`,
+  );
+  setText(
+    $('test-last-run'),
+    lab?.lastRun
+      ? `${formatDateTime(lab.lastRun.at)} — ${lab.lastRun.kind === 'blocking' ? 'Blocking test' : 'Detection test'} ${lab.lastRun.passed ? 'passed' : 'failed'}`
+      : 'Never',
+  );
+
+  const errorNode = $('test-error');
+  const message = lab?.storeError
+    || (lab?.drift ? 'The temporary test store was missing, so test mode was switched off.' : null);
+  if (message) {
+    errorNode.hidden = false;
+    errorNode.textContent = message;
+  } else {
+    errorNode.hidden = true;
+  }
+
+  const toggle = $('test-toggle');
+  toggle.textContent = enabled ? 'Disable Test Mode' : 'Enable Test Mode';
+  toggle.disabled = running;
+  $('test-run-detection').disabled = running;
+  $('test-run-blocking').disabled = running;
+  $('test-remove-data').disabled = running;
+  $('test-clear-results').disabled = running;
+
+  renderTestResults(Array.isArray(lab?.results) ? lab.results : []);
+}
+
+function renderTestResults(runs) {
+  const container = $('test-results');
+  setText($('test-results-count'), `${runs.length} run${runs.length === 1 ? '' : 's'}`);
+  visible($('test-results-empty'), runs.length === 0);
+
+  container.innerHTML = runs.map((run) => {
+    const checks = Array.isArray(run?.checks) ? run.checks : [];
+    const title = run?.kind === 'blocking' ? 'Blocking test' : 'Detection test';
+    const passed = run?.passed === true;
+
+    const rows = checks.map((check) => `
+      <div class="test-check">
+        <span class="badge ${check.passed ? 'tone-success' : 'tone-danger'}">${check.passed ? 'PASS' : 'FAIL'}</span>
+        <div class="test-check-body">
+          <p class="test-check-label">${esc(check.label || check.id || 'Check')}</p>
+          <p class="test-check-detail">${esc(check.detail || '')}</p>
+        </div>
+      </div>`).join('');
+
+    const notes = [];
+    if (run?.kind === 'detection') {
+      if (run.classification) {
+        notes.push(`<p class="test-run-note"><strong>Risk classification:</strong> ${esc(run.classification)}</p>`);
+      }
+      if (run.reason) {
+        notes.push(`<p class="test-run-note"><strong>Detection reason:</strong> ${esc(run.reason)}</p>`);
+      }
+      if (run.productionUnchanged != null) {
+        notes.push(`<p class="test-run-note"><strong>Production dataset:</strong> ${run.productionUnchanged
+          ? `unchanged — ${esc(run.productionIndicatorsBefore)} indicators before and after the test`
+          : 'changed during the run — check the threat-intelligence panel before trusting test mode'}</p>`);
+      }
+    } else {
+      if (run?.errorCode) {
+        notes.push(`<p class="test-run-note"><strong>Navigation result:</strong> <span class="mono">${esc(run.errorCode)}</span></p>`);
+      }
+      if (run?.ruleId) {
+        notes.push(`<p class="test-run-note"><strong>Temporary rule:</strong> <span class="mono">${esc(run.ruleId)}</span> (reserved test id range ${esc(run.ruleRange || '')})</p>`);
+      }
+    }
+
+    return `
+      <div class="test-run ${passed ? '' : 'is-failed'}">
+        <div class="test-run-head">
+          <div>
+            <p class="test-run-title">${esc(title)}</p>
+            <p class="hint">${esc(formatDateTime(run?.at))}</p>
+          </div>
+          <span class="badge ${passed ? 'tone-success' : 'tone-danger'}">${passed ? 'All checks passed' : 'Failed'}</span>
+        </div>
+        ${rows}
+        ${notes.join('')}
+      </div>`;
+  }).join('');
+}
+
+async function toggleTestMode() {
+  const enabled = Boolean(state.test?.enabled);
+  if (state.testRunning) return;
+  const button = $('test-toggle');
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = enabled ? 'Disabling…' : 'Enabling…';
+
+  const response = await send({ type: enabled ? 'sb:testDisable' : 'sb:testEnable' });
+
+  button.textContent = original;
+  button.disabled = false;
+
+  if (!response?.ok) {
+    await loadTestLab();
+    renderTestLab();
+    $('test-error').hidden = false;
+    $('test-error').textContent = response?.message || 'Test mode could not be changed.';
+    toast(response?.message || 'Test mode could not be changed');
+    return;
+  }
+
+  state.test = response;
+  renderTestLab();
+  toast(enabled ? 'Test Mode disabled — temporary rules removed' : 'Test Mode enabled with the reserved test host');
+}
+
+async function runLabTest(kind) {
+  const blocking = kind === 'blocking';
+  if (state.testRunning) return;
+  const button = $(blocking ? 'test-run-blocking' : 'test-run-detection');
+  const original = button.innerHTML;
+
+  state.testRunning = kind;
+  button.innerHTML = '<span class="spinner spinner-sm"></span> Running…';
+  renderTestLab();
+
+  const response = await send({ type: blocking ? 'sb:testRunBlocking' : 'sb:testRunDetection' });
+
+  state.testRunning = null;
+  button.innerHTML = original;
+  if (response?.state) state.test = response.state;
+  else await loadTestLab();
+  renderTestLab();
+
+  if (!response?.ok) {
+    $('test-error').hidden = false;
+    $('test-error').textContent = response?.message || 'The test could not run.';
+    toast(response?.message || 'The test could not run');
+    return;
+  }
+
+  toast(
+    response.run?.passed
+      ? `${blocking ? 'Blocking' : 'Detection'} test passed`
+      : `${blocking ? 'Blocking' : 'Detection'} test reported a failure — see the results below`,
+  );
+}
+
+async function removeTestData() {
+  const answer = await openConfirm({
+    title: 'Remove all Security Test Lab data?',
+    text: 'Deletes the temporary test indicator store, every temporary Chrome rule and all stored test results. Your local account, settings, security log, blocklist, allowlist and downloaded threat intelligence are kept.',
+    requirePassword: false,
+  });
+  if (!answer) return;
+
+  const response = await send({ type: 'sb:testRemoveData' });
+  if (!response?.ok) {
+    toast(response?.message || 'Test data could not be removed.');
+    return;
+  }
+  state.test = response;
+  renderTestLab();
+  if (response.storeError) {
+    $('test-error').hidden = false;
+    $('test-error').textContent = response.storeError;
+  }
+  toast(`Test data removed — ${Number(response.rulesRemoved) || 0} temporary rule(s) deleted`);
+}
+
+async function clearTestResults() {
+  const response = await send({ type: 'sb:testClearResults' });
+  if (!response?.ok) {
+    toast(response?.message || 'Test results could not be cleared.');
+    return;
+  }
+  state.test = response;
+  renderTestLab();
+  toast('Test results cleared');
 }
 
 /* ---------------------------------------------------------------- account */
@@ -884,19 +1426,52 @@ async function exportEvents() {
   toast('Sanitised export prepared');
 }
 
-async function clearHistory() {
+/**
+ * Reset the security log. Confirmation is required, only the event store is
+ * cleared, and the view is rebuilt from the store so a stale in-memory copy can
+ * never make deleted events reappear.
+ */
+async function resetLogs() {
+  const count = state.events.length;
   const answer = await openConfirm({
-    title: 'Clear the security history?',
-    text: 'All locally stored security events will be deleted. Your account and settings are kept.',
+    title: 'Reset the security log?',
+    text: count
+      ? `This permanently deletes the ${count} security event${count === 1 ? '' : 's'} recorded on this device. Your local account, blocklists, allowlist, protection settings and downloaded threat intelligence are kept.`
+      : 'No security events are stored right now. The stored log will still be cleared; nothing else is deleted.',
     requirePassword: false,
   });
   if (!answer) return;
-  state.events = await clearEvents();
+
+  const button = $('activity-reset-logs');
+  const original = button ? button.innerHTML : '';
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Clearing…';
+  }
+
+  const response = await send({ type: 'sb:resetEvents' });
+
+  if (button) {
+    button.disabled = false;
+    button.innerHTML = original;
+  }
+
+  if (!response?.ok) {
+    toast(response?.message || 'The security log could not be cleared.');
+    return;
+  }
+
+  // Re-read from storage: the UI is never trusted as the source of truth.
+  state.events = await getEvents();
   renderOverview();
-  renderBlocked();
   renderActivity();
+  renderBlocked();
   renderPrivacy();
-  toast('Security history cleared');
+  toast(
+    response.cleared
+      ? `Security log cleared — ${response.cleared} event${response.cleared === 1 ? '' : 's'} deleted`
+      : 'Security log was already empty',
+  );
 }
 
 async function resetSettings() {
@@ -991,6 +1566,16 @@ function wire() {
       showSection(goto.dataset.goto);
       return;
     }
+    const unblock = event.target.closest('[data-unblock]');
+    if (unblock) {
+      unblockDomain(unblock.dataset.unblock, unblock);
+      return;
+    }
+    const block = event.target.closest('[data-block-host]');
+    if (block) {
+      blockDomain(block.dataset.blockHost, block);
+      return;
+    }
     const record = event.target.closest('[data-record]');
     if (record) {
       const panel = document.querySelector('[data-panel]:not([hidden])');
@@ -1044,6 +1629,7 @@ function wire() {
     renderActivity();
   });
   $('activity-export').addEventListener('click', exportEvents);
+  $('activity-reset-logs').addEventListener('click', resetLogs);
 
   $('engine-test').addEventListener('click', testEngine);
   $('reload-engine').addEventListener('click', async () => {
@@ -1064,8 +1650,15 @@ function wire() {
   $('account-form-submit').addEventListener('click', submitAccountForm);
   $('account-remove').addEventListener('click', removeLocalAccount);
 
-  $('privacy-clear-history').addEventListener('click', clearHistory);
+  $('privacy-clear-history').addEventListener('click', resetLogs);
   $('privacy-reset-settings').addEventListener('click', resetSettings);
+  $('threat-update').addEventListener('click', updateThreatIntel);
+
+  $('test-toggle').addEventListener('click', toggleTestMode);
+  $('test-run-detection').addEventListener('click', () => runLabTest('detection'));
+  $('test-run-blocking').addEventListener('click', () => runLabTest('blocking'));
+  $('test-remove-data').addEventListener('click', removeTestData);
+  $('test-clear-results').addEventListener('click', clearTestResults);
 
   chrome.runtime.onMessage.addListener((message) => {
     if (message?.channel === 'sb:tab' && state.section === 'overview') {
@@ -1075,6 +1668,27 @@ function wire() {
       state.settings = message.settings;
       renderShell();
       renderSettings();
+    }
+    if (message?.channel === 'sb:blocklist') {
+      loadBlocklist().then(() => {
+        if (state.section === 'blocked') renderRules();
+      });
+    }
+    if (message?.channel === 'sb:events' && message.reset) {
+      // Another page cleared the log: rebuild from storage, never from memory.
+      getEvents().then((events) => {
+        state.events = events;
+        renderOverview();
+        renderActivity();
+        renderBlocked();
+        renderPrivacy();
+      });
+    }
+    if (message?.channel === 'sb:threat') {
+      loadThreatStatus().then(() => {
+        renderThreat();
+        if (state.section === 'engine') renderEngine();
+      });
     }
   });
 }
@@ -1096,6 +1710,16 @@ async function main() {
   await loadTabState();
   renderOverview();
   renderEngine();
+  renderThreat();
+  renderTestLab();
+
+  loadTestLab().then(() => {
+    if (state.section === 'testlab') renderTestLab();
+  });
+
+  loadThreatStatus().then(() => {
+    if (state.section === 'engine') renderThreat();
+  });
 
   loadHealth().then(() => {
     renderOverview();

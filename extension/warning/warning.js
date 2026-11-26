@@ -69,17 +69,22 @@ function render() {
   }
 
   const blocklisted = Boolean(result.blocklist?.matched && result.blocklist?.kind === 'block');
+  const confirmedThreat = Boolean(result.threat_intel?.matched);
+  const finalBlock = blocklisted || confirmedThreat;
   const url = state.payload.url || result.url || '';
+  const threatDetail = confirmedThreat
+    ? `${result.threat_intel.indicator} (${result.threat_intel.source_name || result.threat_intel.source || 'public feed'})`
+    : null;
 
   $('w-domain').textContent = result.display_host || result.domain || url.replace(/^https?:\/\//, '');
-  $('w-level').textContent = result.label || 'High Risk';
+  $('w-level').textContent = finalBlock ? 'Blocked' : result.label || 'High Risk';
   $('w-score').textContent = String(Math.round(Number(result.score) || 0));
-  $('w-blocked').textContent = blocklisted ? 'Match' : 'No match';
-  $('w-blocked').style.color = blocklisted
+  $('w-blocked').textContent = finalBlock ? 'Match' : 'No match';
+  $('w-blocked').style.color = finalBlock
     ? 'oklch(var(--destructive))'
     : 'oklch(var(--muted-foreground))';
 
-  const reasons = result.explanation?.reasons || [];
+  const reasons = (result.explanation?.reasons || []).filter((reason) => reason.tone !== 'info');
   $('w-reasons').innerHTML = reasons.length
     ? reasons.slice(0, 8).map((reason) => `
         <li><span class="reason-bullet"></span><span><strong>${esc(reason.label)}</strong> — ${esc(reason.detail)}</span></li>`).join('')
@@ -96,6 +101,9 @@ function render() {
 
   const ml = result.ml || {};
   $('w-metadata').innerHTML = `
+    <div class="kv"><span class="k">Connection</span><span class="v">${result.scheme === 'https' ? 'Encrypted (HTTPS) — certificate not verified' : 'Not encrypted (HTTP)'}</span></div>
+    <div class="kv"><span class="k">Website risk</span><span class="v">${esc(finalBlock ? 'Blocked' : result.label || 'High Risk')}</span></div>
+    <div class="kv"><span class="k">Threat intelligence</span><span class="v">${threatDetail ? `confirmed: ${esc(threatDetail)}${result.threat_intel.stale ? ' (stale dataset)' : ''}` : 'no feed match'}</span></div>
     <div class="kv"><span class="k">Model</span><span class="v">${ml.available ? `${esc(ml.label)} · ${Number(ml.probability_phishing ?? 0).toFixed(3)}` : 'unavailable'}</span></div>
     <div class="kv"><span class="k">Engine</span><span class="v">v${esc(result.engine?.version || '—')}</span></div>
     <div class="kv"><span class="k">Scan time</span><span class="v">${result.engine?.timing_ms ?? '—'} ms</span></div>
@@ -114,10 +122,18 @@ function render() {
 
   const continueButton = $('w-continue');
   const note = $('w-continue-note');
-  if (blocklisted) {
+  if (finalBlock) {
     continueButton.disabled = true;
-    note.textContent = `This address matches your local blocklist (${result.blocklist?.entry || 'confirmed entry'}). Confirmed blocklist threats cannot be overridden.`;
-    $('w-lock-notice').innerHTML = `
+    note.textContent = confirmedThreat
+      ? `This address matches a confirmed threat indicator (${threatDetail}). Confirmed threat-intelligence matches cannot be overridden.`
+      : `This address matches your local blocklist (${result.blocklist?.entry || 'confirmed entry'}). Confirmed blocklist threats cannot be overridden.`;
+    $('w-lock-notice').innerHTML = confirmedThreat
+      ? `
+      <div class="banner banner-danger">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;margin-top:1px"><use href="#i-shield-alert"/></svg>
+        <span>This address matches <strong>confirmed threat intelligence</strong> (“${esc(result.threat_intel?.indicator || '')}”). SecureBrowse has installed a Chrome blocking rule. Confirmed threats cannot be overridden with credentials.</span>
+      </div>`
+      : `
       <div class="banner banner-danger">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto;margin-top:1px"><use href="#i-shield-alert"/></svg>
         <span>This address matches your <strong>local blocklist</strong> (“${esc(result.blocklist?.entry || '')}”). Confirmed threats cannot be overridden with credentials.</span>
@@ -268,7 +284,12 @@ async function main() {
     return;
   }
   state.payload = response.payload;
-  if (state.payload?.result?.level !== LEVEL.HIGH && !state.payload?.result?.blocklist?.matched) {
+  if (
+    state.payload?.result?.level !== LEVEL.HIGH &&
+    state.payload?.result?.level !== LEVEL.BLOCKED &&
+    !state.payload?.result?.blocklist?.matched &&
+    !state.payload?.result?.threat_intel?.matched
+  ) {
     // Defensive: only ever warn about genuinely flagged destinations.
     renderExpired();
     return;
