@@ -489,7 +489,25 @@
                   Remove Test Data
                 </button>
               </div>
+              <div class="inline-status" id="test-progress" hidden>
+                <span class="spinner spinner-sm" aria-hidden="true"></span>
+                <span id="test-progress-text">Working…</span>
+              </div>
               <p class="hint">The blocking test installs a temporary rule in Chrome's dedicated test id range, confirms it with <span class="mono">getDynamicRules()</span>, opens one background tab to the reserved host, verifies Chrome reports <span class="mono">net::ERR_BLOCKED_BY_CLIENT</span>, then removes the rule and restores the production rule set.</p>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>Diagnostics</h2>
+                <span class="badge tone-neutral" id="test-diag-badge">Checking…</span>
+              </div>
+              <p class="hint">Read live from Chrome and the local host. When a test fails, the reason is here as well as in the result.</p>
+              <div class="kv"><span class="k">Extension background</span><span class="v" id="test-diag-sw">—</span></div>
+              <div class="kv"><span class="k">Native Python host</span><span class="v" id="test-diag-host">—</span></div>
+              <div class="kv"><span class="k">webNavigation permission</span><span class="v" id="test-diag-permission">—</span></div>
+              <div class="kv"><span class="k">Dynamic Chrome rules</span><span class="v tabular" id="test-diag-rules">—</span></div>
+              <div class="kv"><span class="k">Extension ID</span><span class="v mono" id="test-diag-extension">—</span></div>
+              <p class="hint" id="test-diag-note"></p>
             </div>
 
             <div class="card">

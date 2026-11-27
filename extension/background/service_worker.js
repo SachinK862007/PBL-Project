@@ -35,6 +35,7 @@ import {
   closePort,
   engineInfo,
   engineStatus,
+  isConnected,
   onEngineState,
   ping,
   threatCheck,
@@ -1013,6 +1014,21 @@ async function captureRuleIds() {
   return rules.map((rule) => Number(rule.id)).sort((a, b) => a - b);
 }
 
+/** A stable description of a production rule, independent of its id. */
+function ruleFingerprint(rule) {
+  const domains = (rule?.condition?.requestDomains || []).join('|');
+  return `${domains}>${rule?.action?.type || 'none'}>${Number(rule?.priority) || 0}`;
+}
+
+async function captureProductionRules() {
+  const rules = await chrome.declarativeNetRequest.getDynamicRules().catch(() => null);
+  if (!Array.isArray(rules)) return null;
+  return rules
+    .filter((rule) => !isTestRuleId(rule.id))
+    .map(ruleFingerprint)
+    .sort();
+}
+
 /**
  * Remove every temporary test rule and restore the production rule set. Only
  * the test id range is touched, so a cleanup can never delete a real block.
@@ -1052,12 +1068,34 @@ async function readTestStore() {
   };
 }
 
+/**
+ * Facts the dashboard needs to explain a failure without the user opening
+ * devtools: which extension instance answered, whether the manifest permission
+ * for the navigation observer is really held, and what Chrome currently lists.
+ */
+async function collectTestLabDiagnostics() {
+  const [permission, rules] = await Promise.all([
+    chrome.permissions?.contains?.({ permissions: ['webNavigation'] }).catch(() => null) ?? null,
+    chrome.declarativeNetRequest.getDynamicRules().catch(() => null),
+  ]);
+  return {
+    extensionId: chrome.runtime.id,
+    navigationPermission: permission,
+    dynamicRules: Array.isArray(rules) ? rules.length : null,
+    testRules: Array.isArray(rules)
+      ? rules.filter((rule) => isTestRuleId(rule?.id)).length
+      : null,
+    nativePortOpen: isConnected(),
+  };
+}
+
 async function collectTestLabState() {
-  const [local, results, engine, testRules] = await Promise.all([
+  const [local, results, engine, testRules, diagnostics] = await Promise.all([
     getTestMode(),
     getTestResults(),
     readTestStore(),
     installedTestRules(),
+    collectTestLabDiagnostics(),
   ]);
 
   let enabled = Boolean(local.enabled);
@@ -1090,7 +1128,21 @@ async function collectTestLabState() {
     results: runs,
     running: activeTestRun ? activeTestRun.kind : null,
     lastRun: runs[0] || null,
+    diagnostics,
   };
+}
+
+/** Turn a native transport failure into a message that names the real cause. */
+function nativeFailureMessage(response, fallback) {
+  const code = response?.error?.code || response?.payload?.error || null;
+  const text = response?.error?.message || response?.payload?.message || null;
+  if (code === 'timeout') {
+    return 'The local Python host did not answer within 30 s. The packaged host can take that long on its very first start; wait a moment and try again.';
+  }
+  if (code === 'host_unavailable' || code === 'disconnected') {
+    return `${text || 'The local Python host is not connected.'} If this persists, re-register the host with scripts/register_native_host.ps1 and restart Chrome.`;
+  }
+  return text || fallback;
 }
 
 /** Report state after clearing the in-flight flag so the UI cannot stay busy. */
@@ -1116,13 +1168,17 @@ async function runDetectionTest() {
   try {
     const url = `${TEST_MODE.URL}detection-test`;
     const before = await threatStatus();
-    const response = await analyzeUrl(url);
+    // The first analysis after a browser start can wait on the packaged host's
+    // cold start, so the test gets a wider budget than an interactive scan.
+    const response = await analyzeUrl(url, undefined, LIMITS.testAnalysisTimeoutMs);
     const after = await threatStatus();
     // A temporary verdict must not survive the run in the scan cache.
     await clearCache();
 
     if (!response.ok || !response.payload) {
-      const detail = response.error?.message || 'The local engine did not return a result.';
+      const detail = response.error?.code === 'timeout'
+        ? 'The local Python host did not answer within 30 s. On a cold start the packaged host has to unpack and load first; run the test again.'
+        : response.error?.message || 'The local engine did not return a result.';
       const run = testRun('detection', [
         testCheck('detection', false, detail),
         testCheck('classification', false, 'Not evaluated: the detection pipeline produced no result.'),
@@ -1264,8 +1320,8 @@ async function runBlockingTest() {
     // Start from a known state: a leftover rule from an interrupted run is
     // removed before this run installs its own.
     await removeTestRules(chrome.declarativeNetRequest).catch(() => {});
-    const baseline = await captureRuleIds();
-    const productionIds = (baseline || []).filter((id) => !isTestRuleId(id));
+    const productionBefore = await captureProductionRules();
+    const productionIds = productionBefore || [];
 
     // Persisted so a restart can recognise and clean an interrupted session.
     await setTestMode({
@@ -1294,11 +1350,17 @@ async function runBlockingTest() {
 
     const removed = await cleanupTemporaryRules();
     cleaned = true;
-    const after = await captureRuleIds();
-    const afterProduction = after === null ? null : after.filter((id) => !isTestRuleId(id));
-    const restored = after !== null
-      && removed.remaining === 0
-      && afterProduction.join(',') === productionIds.join(',');
+    const productionAfter = await captureProductionRules();
+    // Compare rule content, not ids: syncBlockRules() renumbers production
+    // rules when the merged lists change, and a test must not fail because a
+    // concurrent update legitimately rebuilt the same protection.
+    const missing = productionBefore === null || productionAfter === null
+      ? null
+      : productionBefore.filter((print) => !productionAfter.includes(print));
+    const addedCount = productionBefore !== null && productionAfter !== null
+      ? productionAfter.filter((print) => !productionBefore.includes(print)).length
+      : 0;
+    const restored = missing !== null && removed.remaining === 0 && missing.length === 0;
 
     const checks = [
       testCheck(
@@ -1324,8 +1386,10 @@ async function runBlockingTest() {
         'cleanup',
         restored,
         restored
-          ? `Removed temporary rule ${rule.id}; Chrome's remaining rules match the ${productionIds.length} production rule(s) from before the test.`
-          : `Cleanup could not be confirmed${removed.error ? `: ${removed.error}` : ''}. Check Blocked Websites for the active rule set.`,
+          ? `Removed temporary rule ${rule.id}; the ${productionIds.length} production rule(s) from before the test are intact${addedCount ? ` (${addedCount} added by a concurrent protection update)` : ''}.`
+          : missing === null
+            ? `Cleanup could not be confirmed${removed.error ? `: ${removed.error}` : ''}: Chrome did not return its rule list. Check Blocked Websites for the active rule set.`
+            : `Cleanup could not be confirmed${removed.error ? `: ${removed.error}` : ''}: ${missing.length} production rule(s) are missing and ${removed.remaining} temporary rule(s) remain.`,
       ),
     ];
 
@@ -1335,8 +1399,8 @@ async function runBlockingTest() {
       url: `${TEST_MODE.URL}blocking-test`,
       navigationOutcome: navigation.outcome,
       errorCode: navigation.errorCode || null,
-      productionRulesBefore: productionIds.length,
-      productionRulesAfter: afterProduction ? afterProduction.length : null,
+      productionRulesBefore: productionBefore ? productionBefore.length : null,
+      productionRulesAfter: productionAfter ? productionAfter.length : null,
     });
     await addTestResult(run);
     return { ok: true, run, state: await finishedTestState() };
@@ -2062,10 +2126,7 @@ async function handleMessage(message, sender) {
         return {
           ok: false,
           error: response.error?.code || response.payload?.error || 'test_mode_failed',
-          message:
-            response.error?.message
-            || response.payload?.message
-            || 'The local engine did not enable test mode.',
+          message: nativeFailureMessage(response, 'The local engine did not enable test mode.'),
         };
       }
       await setTestMode({
@@ -2100,9 +2161,7 @@ async function handleMessage(message, sender) {
         storeOk,
         storeError: storeOk
           ? null
-          : response.error?.message
-            || response.payload?.message
-            || 'The temporary test store could not be cleared.',
+          : nativeFailureMessage(response, 'The temporary test store could not be cleared.'),
       };
     }
 
@@ -2125,9 +2184,7 @@ async function handleMessage(message, sender) {
         storeOk,
         storeError: storeOk
           ? null
-          : response.error?.message
-            || response.payload?.message
-            || 'The temporary test store could not be fully deleted.',
+          : nativeFailureMessage(response, 'The temporary test store could not be fully deleted.'),
       };
     }
 
@@ -2179,7 +2236,16 @@ async function handleMessage(message, sender) {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   handleMessage(message, sender)
     .then((response) => sendResponse(response))
-    .catch((error) => sendResponse({ ok: false, error: error?.message || 'internal_error' }));
+    .catch((error) => {
+      // A dashboard control must never fail silently: log the real error and
+      // answer with it so the page can display the reason.
+      console.error('[SecureBrowse] message failed', message?.type, error);
+      sendResponse({
+        ok: false,
+        error: 'internal_error',
+        message: `The background task failed: ${error?.message || 'unknown error'}`,
+      });
+    });
   return true; // async response
 });
 

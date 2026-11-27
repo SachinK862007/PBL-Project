@@ -163,6 +163,15 @@ def test_dashboard_has_the_security_test_lab_controls():
         "test-results",
         "test-results-empty",
         "test-error",
+        "test-progress",
+        "test-progress-text",
+        "test-diag-badge",
+        "test-diag-sw",
+        "test-diag-host",
+        "test-diag-permission",
+        "test-diag-rules",
+        "test-diag-extension",
+        "test-diag-note",
     ):
         assert f'id="{element}"' in html, f"missing test-lab control {element}"
 
@@ -203,6 +212,34 @@ def test_dashboard_has_the_security_test_lab_controls():
     assert "Detection reason:" in js
     assert "Temporary rule:" in js
 
+    # A failed message must show the real reason, not an empty toast.
+    assert "chrome.runtime.lastError" in js
+    assert "Could not reach the extension background" in js
+    assert "unknown_message_type" in js
+    assert "renderTestDiagnostics" in js
+    assert "setTestProgress" in js
+
+
+def test_native_timeouts_cover_the_packaged_host_cold_start():
+    # Measured on this machine: the packaged one-file host took ~22-28 s to
+    # answer its first ping. A 3 s budget made the first Enable/Run always fail.
+    constants = _read("lib/constants.js")
+    assert "testModeTimeoutMs: 30000" in constants
+    assert "testAnalysisTimeoutMs: 30000" in constants
+
+    native = _read("lib/native.js")
+    assert "return request(MESSAGE.TEST_MODE_STATUS, {}, LIMITS.testModeTimeoutMs);" in native
+    assert "return request(MESSAGE.TEST_MODE_ENABLE, host ? { host } : {}, LIMITS.testModeTimeoutMs);" in native
+    assert "export function isConnected()" in native
+    assert "analyzeUrl(url, pageSignals, timeoutMs = LIMITS.scanTimeoutMs)" in native
+
+    worker = _read("background/service_worker.js")
+    assert "analyzeUrl(url, undefined, LIMITS.testAnalysisTimeoutMs)" in worker
+    assert "function nativeFailureMessage(" in worker
+    assert "function collectTestLabDiagnostics(" in worker
+    assert "navigationPermission: permission" in worker
+    assert "console.error('[SecureBrowse] message failed'" in worker
+
 
 def test_service_worker_handles_every_test_lab_message():
     worker = _read("background/service_worker.js")
@@ -232,7 +269,8 @@ def test_pass_badges_are_derived_from_verified_values():
     assert "const readBack = install.ok" in worker
     assert "readBack.matches === true" in worker
     assert "navigation.blocked === true" in worker
-    assert "const restored = after !== null" in worker
+    assert "const productionAfter = await captureProductionRules();" in worker
+    assert "missing.length === 0" in worker
     assert "observeTestNavigation(details)" in worker
     assert "chrome.webNavigation.onCompleted.addListener" in worker
     assert "net::ERR_BLOCKED_BY_CLIENT" in worker

@@ -95,6 +95,11 @@ export const LIMITS = Object.freeze({
   threatCheckBatch: 200,
   maxTestResults: 20,
   testNavigationTimeoutMs: 15000,
+  // The packaged one-file host can take ~30 s to answer its very first message
+  // while it extracts and loads the model. The Security Test Lab must wait for
+  // that instead of reporting a timeout on the first click.
+  testModeTimeoutMs: 30000,
+  testAnalysisTimeoutMs: 30000,
 });
 
 /** Native messaging host name — must match the installed manifest. */

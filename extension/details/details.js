@@ -76,6 +76,7 @@ const state = {
   accountMode: null,
   test: null,
   testRunning: null,
+  testError: null,
 };
 
 /* ------------------------------------------------------------------ helpers */
@@ -86,8 +87,27 @@ function esc(value) {
   }[ch]));
 }
 
-function send(message) {
-  return chrome.runtime.sendMessage(message).catch(() => ({ ok: false }));
+async function send(message) {
+  try {
+    const response = await chrome.runtime.sendMessage(message);
+    if (!response) {
+      return {
+        ok: false,
+        error: 'no_response',
+        message: 'The extension background returned no response. Reload the extension at chrome://extensions and reopen this page.',
+      };
+    }
+    return response;
+  } catch (error) {
+    const text = chrome.runtime.lastError?.message || error?.message || 'unknown error';
+    // Never let a control fail silently: keep the real reason in the console.
+    console.error('[SecureBrowse] message failed:', message?.type, text);
+    return {
+      ok: false,
+      error: 'message_failed',
+      message: `Could not reach the extension background (${text}). Reload the extension at chrome://extensions and reopen this page.`,
+    };
+  }
 }
 
 let toastTimer = null;
@@ -171,6 +191,7 @@ async function loadThreatStatus() {
 
 async function loadTestLab() {
   const response = await send({ type: 'sb:testStatus' });
+  state.testError = response?.ok ? null : testErrorText(response, 'The service worker did not answer.');
   state.test = response?.ok
     ? response
     : {
@@ -179,8 +200,9 @@ async function loadTestLab() {
         indicators: 0,
         testRules: 0,
         results: [],
+        diagnostics: null,
         engineOk: false,
-        engineError: response?.message || 'The service worker did not answer.',
+        engineError: state.testError,
       };
   return state.test;
 }
@@ -997,6 +1019,93 @@ async function testEngine() {
 
 /* --------------------------------------------------------------- test lab */
 
+const TEST_ERROR_TEXT = Object.freeze({
+  test_running: 'A Security Test Lab run is already in progress. Wait for it to finish.',
+  test_mode_disabled: 'Enable Test Mode before running this test.',
+  unknown_message_type: 'The extension background is running older code. Reload the extension at chrome://extensions, then reopen this dashboard.',
+  timeout: 'The local Python host did not answer in time. Try the action again — the packaged host can be slow on its first start.',
+  host_unavailable: 'The local Python host is not connected. Re-register it with scripts/register_native_host.ps1, then restart Chrome.',
+  disconnected: 'The local Python host disconnected. Re-register it with scripts/register_native_host.ps1, then restart Chrome.',
+});
+
+function testErrorText(response, fallback) {
+  return TEST_ERROR_TEXT[response?.error] || response?.message || fallback;
+}
+
+function setTestProgress(text) {
+  const node = $('test-progress');
+  if (!node) return;
+  node.hidden = !text;
+  setText($('test-progress-text'), text || '');
+}
+
+function renderTestDiagnostics(lab) {
+  const diag = lab?.diagnostics || null;
+  const badge = $('test-diag-badge');
+
+  if (!lab) {
+    badge.textContent = 'Checking…';
+    badge.className = 'badge tone-neutral';
+    setText($('test-diag-sw'), 'Asking the extension background…');
+    setText($('test-diag-host'), '—');
+    setText($('test-diag-permission'), '—');
+    setText($('test-diag-rules'), '—');
+    setText($('test-diag-extension'), '—');
+    setText($('test-diag-note'), '');
+    return;
+  }
+
+  if (!lab.ok || !diag) {
+    badge.textContent = 'No response';
+    badge.className = 'badge tone-danger';
+    setText($('test-diag-sw'), 'Did not answer');
+    setText($('test-diag-host'), '—');
+    setText($('test-diag-permission'), '—');
+    setText($('test-diag-rules'), '—');
+    setText($('test-diag-extension'), '—');
+    setText(
+      $('test-diag-note'),
+      state.testError || 'Reload the extension at chrome://extensions, then reopen this dashboard.',
+    );
+    return;
+  }
+
+  const problems = [];
+  if (diag.navigationPermission === false) problems.push('webNavigation is not granted');
+  if (!diag.nativePortOpen) problems.push('native host port is closed');
+
+  badge.textContent = problems.length ? 'Attention' : 'Ready';
+  badge.className = `badge ${problems.length ? 'tone-warning' : 'tone-success'}`;
+  setText($('test-diag-sw'), 'Answered');
+  setText(
+    $('test-diag-host'),
+    diag.nativePortOpen
+      ? (lab.engineOk ? 'Connected' : 'Port open — last call failed')
+      : 'Not connected',
+  );
+  setText(
+    $('test-diag-permission'),
+    diag.navigationPermission === true
+      ? 'Granted'
+      : diag.navigationPermission === false
+        ? 'Missing — reload the extension'
+        : 'Unknown',
+  );
+  setText(
+    $('test-diag-rules'),
+    diag.dynamicRules == null
+      ? '—'
+      : `${diag.dynamicRules} total · ${diag.testRules ?? 0} temporary`,
+  );
+  setText($('test-diag-extension'), diag.extensionId || '—');
+  setText(
+    $('test-diag-note'),
+    problems.length
+      ? `${problems.join('; ')}. The native host manifest must allow chrome-extension://${diag.extensionId}/.`
+      : `The native host manifest must allow chrome-extension://${diag.extensionId}/. No temporary rule should remain after a run.`,
+  );
+}
+
 function renderTestLab() {
   const lab = state.test;
   const enabled = Boolean(lab?.enabled);
@@ -1032,8 +1141,11 @@ function renderTestLab() {
       : 'Never',
   );
 
+  renderTestDiagnostics(lab);
+
   const errorNode = $('test-error');
-  const message = lab?.storeError
+  const message = state.testError
+    || lab?.storeError
     || (lab?.drift ? 'The temporary test store was missing, so test mode was switched off.' : null);
   if (message) {
     errorNode.hidden = false;
@@ -1116,21 +1228,29 @@ async function toggleTestMode() {
   const original = button.textContent;
   button.disabled = true;
   button.textContent = enabled ? 'Disabling…' : 'Enabling…';
+  setTestProgress(
+    enabled
+      ? 'Removing the temporary test store and any temporary Chrome rules…'
+      : 'Starting the local Python host, then writing the temporary indicator store. The first start can take up to 30 seconds…',
+  );
 
   const response = await send({ type: enabled ? 'sb:testDisable' : 'sb:testEnable' });
 
+  setTestProgress(null);
   button.textContent = original;
   button.disabled = false;
 
   if (!response?.ok) {
+    // Read the state back first, then keep the failure visible: loadTestLab()
+    // clears the previous error when the service worker answers normally.
     await loadTestLab();
+    state.testError = testErrorText(response, 'Test mode could not be changed.');
     renderTestLab();
-    $('test-error').hidden = false;
-    $('test-error').textContent = response?.message || 'Test mode could not be changed.';
-    toast(response?.message || 'Test mode could not be changed');
+    toast(state.testError);
     return;
   }
 
+  state.testError = null;
   state.test = response;
   renderTestLab();
   toast(enabled ? 'Test Mode disabled — temporary rules removed' : 'Test Mode enabled with the reserved test host');
@@ -1144,20 +1264,25 @@ async function runLabTest(kind) {
 
   state.testRunning = kind;
   button.innerHTML = '<span class="spinner spinner-sm"></span> Running…';
+  setTestProgress(
+    blocking
+      ? 'Installing a temporary rule, verifying it with getDynamicRules(), then waiting for Chrome to report the real navigation result…'
+      : 'Running the reserved host through the real local detection pipeline. A cold host can take up to 30 seconds…',
+  );
   renderTestLab();
 
   const response = await send({ type: blocking ? 'sb:testRunBlocking' : 'sb:testRunDetection' });
 
   state.testRunning = null;
+  setTestProgress(null);
   button.innerHTML = original;
   if (response?.state) state.test = response.state;
   else await loadTestLab();
+  state.testError = response?.ok ? null : testErrorText(response, 'The test could not run.');
   renderTestLab();
 
   if (!response?.ok) {
-    $('test-error').hidden = false;
-    $('test-error').textContent = response?.message || 'The test could not run.';
-    toast(response?.message || 'The test could not run');
+    toast(state.testError);
     return;
   }
 
@@ -1178,9 +1303,10 @@ async function removeTestData() {
 
   const response = await send({ type: 'sb:testRemoveData' });
   if (!response?.ok) {
-    toast(response?.message || 'Test data could not be removed.');
+    toast(testErrorText(response, 'Test data could not be removed.'));
     return;
   }
+  state.testError = null;
   state.test = response;
   renderTestLab();
   if (response.storeError) {
@@ -1193,9 +1319,10 @@ async function removeTestData() {
 async function clearTestResults() {
   const response = await send({ type: 'sb:testClearResults' });
   if (!response?.ok) {
-    toast(response?.message || 'Test results could not be cleared.');
+    toast(testErrorText(response, 'Test results could not be cleared.'));
     return;
   }
+  state.testError = null;
   state.test = response;
   renderTestLab();
   toast('Test results cleared');

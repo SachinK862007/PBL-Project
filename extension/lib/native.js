@@ -126,10 +126,15 @@ export function request(type, payload = {}, timeoutMs = LIMITS.nativeTimeoutMs) 
   });
 }
 
-export function analyzeUrl(url, pageSignals) {
+export function analyzeUrl(url, pageSignals, timeoutMs = LIMITS.scanTimeoutMs) {
   const payload = { url };
   if (pageSignals && typeof pageSignals === 'object') payload.page_signals = pageSignals;
-  return request(MESSAGE.ANALYZE_URL, payload, LIMITS.scanTimeoutMs);
+  return request(MESSAGE.ANALYZE_URL, payload, timeoutMs);
+}
+
+/** Whether the native port is currently open (diagnostics, not a health claim). */
+export function isConnected() {
+  return port !== null;
 }
 
 export function analyzeBatch(urls) {
@@ -179,7 +184,7 @@ export function threatCheck(hosts) {
 
 /** Read the temporary Security Test Lab store — a local file read, no network. */
 export function testModeStatus() {
-  return request(MESSAGE.TEST_MODE_STATUS, {}, LIMITS.threatStatusTimeoutMs);
+  return request(MESSAGE.TEST_MODE_STATUS, {}, LIMITS.testModeTimeoutMs);
 }
 
 /**
@@ -187,12 +192,12 @@ export function testModeStatus() {
  * domain: the Python side rejects anything outside the reserved namespace.
  */
 export function testModeEnable(host) {
-  return request(MESSAGE.TEST_MODE_ENABLE, host ? { host } : {}, LIMITS.threatStatusTimeoutMs);
+  return request(MESSAGE.TEST_MODE_ENABLE, host ? { host } : {}, LIMITS.testModeTimeoutMs);
 }
 
 /** Switch test mode off, optionally deleting the temporary store entirely. */
 export function testModeDisable(remove = false) {
-  return request(MESSAGE.TEST_MODE_DISABLE, { remove: Boolean(remove) }, LIMITS.threatStatusTimeoutMs);
+  return request(MESSAGE.TEST_MODE_DISABLE, { remove: Boolean(remove) }, LIMITS.testModeTimeoutMs);
 }
 
 export function closePort() {
