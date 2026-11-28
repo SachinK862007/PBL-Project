@@ -1,0 +1,36 @@
+# SecureBrowse lint configuration.
+#
+# Kept explicit so `ruff check` reports the same result on any machine instead of
+# depending on whichever rules a given ruff build happens to enable by default.
+
+target-version = "py310"
+line-length = 100
+
+[lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "W",   # pycodestyle warnings
+    "I",   # import sorting
+    "B",   # bugbear
+    "SIM", # simplify
+    "RUF", # ruff-specific
+    "UP",  # pyupgrade
+]
+
+# Long lines are allowed in docstrings, URLs and rule tables.
+# RUF002/RUF003: user-facing text uses proper typography (— · → ≥), not ASCII stand-ins.
+ignore = ["E501", "RUF002", "RUF003"]
+
+[lint.per-file-ignores]
+# Package entry points re-export names on purpose.
+"__init__.py" = ["F401"]
+# Tests use broad fixtures/loops where a narrow except adds noise.
+"tests/*" = ["BLE001", "S101"]
+# The homoglyph table is *meant* to contain Greek/Cyrillic look-alikes.
+"python_engine/detector/brand_detector.py" = ["RUF001"]
+# These scripts add the project root to sys.path before importing the engine.
+"ml_training/*.py" = ["E402"]
+
+[lint.isort]
+known-first-party = ["python_engine", "ml_training"]

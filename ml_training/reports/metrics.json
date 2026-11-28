@@ -1,0 +1,186 @@
+{
+  "model_version": "synthetic-rf-v1",
+  "algorithm": "RandomForestClassifier",
+  "hyperparameters": {
+    "n_estimators": 220,
+    "max_depth": 14,
+    "min_samples_leaf": 2,
+    "class_weight": "balanced_subsample",
+    "random_state": 20261124
+  },
+  "dataset": {
+    "kind": "synthetic-template-generated",
+    "samples_generated": 6000,
+    "samples_analysable": 6000,
+    "train": 4548,
+    "test": 1452,
+    "split": "GroupShuffleSplit by registrable domain (leak-free)",
+    "generator_seed": 20261124
+  },
+  "train_metrics": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.0,
+    "confusion_matrix": {
+      "labels": [
+        "benign(0)",
+        "phishing(1)"
+      ],
+      "matrix": [
+        [
+          2231,
+          0
+        ],
+        [
+          0,
+          2317
+        ]
+      ],
+      "true_negative": 2231,
+      "false_positive": 0,
+      "false_negative": 0,
+      "true_positive": 2317,
+      "n": 4548
+    }
+  },
+  "test_metrics": {
+    "accuracy": 0.9938,
+    "precision": 0.987,
+    "recall": 1.0,
+    "f1": 0.9935,
+    "false_positive_rate": 0.0117,
+    "false_negative_rate": 0.0,
+    "confusion_matrix": {
+      "labels": [
+        "benign(0)",
+        "phishing(1)"
+      ],
+      "matrix": [
+        [
+          760,
+          9
+        ],
+        [
+          0,
+          683
+        ]
+      ],
+      "true_negative": 760,
+      "false_positive": 9,
+      "false_negative": 0,
+      "true_positive": 683,
+      "n": 1452
+    }
+  },
+  "feature_importance": [
+    {
+      "feature": "num_hyphens_host",
+      "importance": 0.19915
+    },
+    {
+      "feature": "suspicious_tld",
+      "importance": 0.15298
+    },
+    {
+      "feature": "brand_lookalike",
+      "importance": 0.08287
+    },
+    {
+      "feature": "suspicious_keyword_host",
+      "importance": 0.07892
+    },
+    {
+      "feature": "num_digits_host",
+      "importance": 0.07572
+    },
+    {
+      "feature": "digit_ratio_host",
+      "importance": 0.067
+    },
+    {
+      "feature": "host_entropy",
+      "importance": 0.06288
+    },
+    {
+      "feature": "has_explicit_port",
+      "importance": 0.05421
+    },
+    {
+      "feature": "host_length",
+      "importance": 0.04706
+    },
+    {
+      "feature": "subdomain_depth",
+      "importance": 0.02967
+    },
+    {
+      "feature": "host_label_count",
+      "importance": 0.02941
+    },
+    {
+      "feature": "url_length",
+      "importance": 0.02765
+    },
+    {
+      "feature": "num_dots_host",
+      "importance": 0.01948
+    },
+    {
+      "feature": "path_entropy",
+      "importance": 0.01452
+    },
+    {
+      "feature": "has_punycode",
+      "importance": 0.01294
+    },
+    {
+      "feature": "path_length",
+      "importance": 0.01132
+    },
+    {
+      "feature": "is_https",
+      "importance": 0.01095
+    },
+    {
+      "feature": "has_ip_host",
+      "importance": 0.0108
+    },
+    {
+      "feature": "query_length",
+      "importance": 0.00732
+    },
+    {
+      "feature": "num_query_params",
+      "importance": 0.00246
+    },
+    {
+      "feature": "brand_token_outside_domain",
+      "importance": 0.00148
+    },
+    {
+      "feature": "tld_length",
+      "importance": 0.00119
+    },
+    {
+      "feature": "has_at_symbol",
+      "importance": 0.0
+    },
+    {
+      "feature": "has_non_ascii",
+      "importance": 0.0
+    },
+    {
+      "feature": "encoded_char_count",
+      "importance": 0.0
+    },
+    {
+      "feature": "is_url_shortener",
+      "importance": 0.0
+    }
+  ],
+  "caveat": "Trained on synthetic URLs generated from templates. These metrics describe separation of the generated patterns only and must not be reported as real-world phishing detection accuracy.",
+  "generated_at": "2026-11-24T14:01:41.067129+00:00"
+}

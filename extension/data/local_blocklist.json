@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "description": "Local blocklist for SecureBrowse. No entries are shipped with the extension: a domain is blocked only after you add it yourself. Entries are matched exactly against the request domain and its subdomains — never by substring — using declarativeNetRequest requestDomains. Edit this file, then reload the extension to regenerate the blocking rules.",
+  "schema": {
+    "host": "domain or hostname to block (no scheme, no path)",
+    "reason": "short human explanation shown to the user",
+    "source": "where the indicator came from (e.g. 'manual')",
+    "added_at": "ISO-8601 date"
+  },
+  "blocklist": []
+}

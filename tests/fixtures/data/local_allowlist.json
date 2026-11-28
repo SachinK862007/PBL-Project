@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "description": "Test-only allowlist. Loaded exclusively by the test suite through SECUREBROWSE_DATA_DIR; no domain is trusted in advance in the shipped extension.",
+  "schema": {
+    "host": "domain or hostname to allow (no scheme, no path)",
+    "reason": "why this host is trusted locally",
+    "source": "where the entry came from",
+    "added_at": "ISO-8601 date"
+  },
+  "allowlist": [
+    {
+      "host": "vtu.ac.in",
+      "reason": "Test fixture: university portal used for coursework.",
+      "source": "test-fixture",
+      "added_at": "2026-11-24"
+    },
+    {
+      "host": "github.com",
+      "reason": "Test fixture: development hosting for this project.",
+      "source": "test-fixture",
+      "added_at": "2026-11-24"
+    }
+  ]
+}

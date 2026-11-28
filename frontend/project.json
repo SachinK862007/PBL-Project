@@ -1,0 +1,20 @@
+{
+  "overview": "A SecureBrowse browser-extension prototype that shows site risk scores, URL scanning, scan history and privacy settings in a compact popup panel, with a full-screen desktop details page.",
+  "features": [
+    "Compact extension popup panel under a simulated browser toolbar",
+    "Home screen with protection toggle, current site and circular risk score",
+    "Scan any URL for a simulated risk result",
+    "Scan history with search and risk filters",
+    "Full-screen desktop details page with all settings and records",
+    "High-risk warning page with a continue-anyway confirmation"
+  ],
+  "category": "security-tool",
+  "tags": [
+    "cybersecurity",
+    "browser-extension",
+    "prototype",
+    "dashboard",
+    "dark-theme"
+  ],
+  "last_updated": "2026-11-24T12:34:16.262Z"
+}

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>PhishGuard</title>
+  <link rel="stylesheet" href="popup.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Smooch+Sans:wght@100..900&family=Unica+One&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="glass-panel" id="main-panel">
+    <div class="header">
+      <div class="header-text">
+        <h1>PhishGuard</h1>
+        <p class="subtitle">Risk Engine</p>
+      </div>
+      <button id="settings-btn" class="icon-btn" title="Settings">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+    
+    <div class="content">
+      <div id="url-display" class="truncate">Loading...</div>
+      
+      <div id="status-container" class="status-container hidden">
+        <div class="circular-chart-wrapper">
+          <svg viewBox="0 0 36 36" class="circular-chart">
+            <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            <path class="circle" id="score-circle" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            <text x="18" y="20.35" class="percentage" id="score-text">0</text>
+          </svg>
+          <div class="score-label">Risk Score</div>
+        </div>
+        
+        <div class="severity-badge" id="severity-badge">UNKNOWN</div>
+      </div>
+      
+      <div id="reasons-container" class="reasons-box hidden">
+        <h3>System Evidence</h3>
+        <ul id="reasons-list"></ul>
+      </div>
+      
+      <div id="model-explanation-container" class="reasons-box hidden">
+        <h3>Model Explanation</h3>
+        <p id="explanation-limitation" class="hidden" style="font-size: 11px; font-style: italic; color: var(--text-secondary);"></p>
+        <ul id="explanation-list"></ul>
+      </div>
+
+      <div id="error-container" class="error-container hidden"></div>
+      
+      <div id="feedback-container" class="feedback-container hidden">
+          <p>Was this prediction accurate?</p>
+          <div class="feedback-buttons">
+              <button id="btn-feedback-correct" class="feedback-btn correct">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
+                Correct
+              </button>
+              <button id="btn-feedback-fp" class="feedback-btn fp">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"></path></svg>
+                Safe
+              </button>
+              <button id="btn-feedback-fn" class="feedback-btn fn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                Malicious
+              </button>
+          </div>
+          <p id="feedback-status" class="hidden" style="color: var(--sev-low); margin-top: 10px;"></p>
+      </div>
+
+      <button id="scan-btn" class="btn primary-btn">Scan Current Tab</button>
+    </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="custom-confirm-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h3>Share URL for Dataset?</h3>
+            <p>To help improve PhishGuard, would you like to share the raw URL for our dataset? (If you click No, we will only log an anonymized hash for statistical tracking).</p>
+            <div class="modal-actions">
+                <button id="modal-btn-yes" class="feedback-btn fp" style="width: 100%; justify-content: center; margin-bottom: 5px;">Yes, Share URL</button>
+                <button id="modal-btn-no" class="feedback-btn" style="width: 100%; justify-content: center;">No, Keep Private</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../config.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

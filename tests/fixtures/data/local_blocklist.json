@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "description": "Test-only blocklist. These reserved .test names are loaded exclusively by the test suite through SECUREBROWSE_DATA_DIR; they are never shipped in the extension.",
+  "schema": {
+    "host": "domain or hostname to block (no scheme, no path)",
+    "reason": "short human explanation shown to the user",
+    "source": "where the indicator came from",
+    "added_at": "ISO-8601 date"
+  },
+  "blocklist": [
+    {
+      "host": "secure-bank-login.test",
+      "reason": "Test indicator: credential-harvesting lookalike of a bank login page.",
+      "source": "test-fixture",
+      "added_at": "2026-11-24"
+    },
+    {
+      "host": "paypa1-verify.test",
+      "reason": "Test indicator: payment-brand lookalike used in a synthetic phishing test.",
+      "source": "test-fixture",
+      "added_at": "2026-11-24"
+    },
+    {
+      "host": "account-verify-support.test",
+      "reason": "Test indicator: fake account-recovery page requesting one-time codes.",
+      "source": "test-fixture",
+      "added_at": "2026-11-24"
+    },
+    {
+      "host": "free-gift-cards.test",
+      "reason": "Test indicator: giveaway scam requesting payment details.",
+      "source": "test-fixture",
+      "added_at": "2026-11-24"
+    }
+  ]
+}

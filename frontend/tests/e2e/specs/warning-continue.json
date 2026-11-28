@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "spec": {
+    "id": "warning-continue",
+    "kind": "interactive",
+    "goal": "The warning screen's Continue Anyway asks for confirmation and returns to the popup home",
+    "requirementIndexes": [
+      12
+    ],
+    "acceptanceCriteriaIndexes": [
+      7
+    ],
+    "steps": [
+      "Open the app",
+      "Open the demo warning",
+      "Press Continue Anyway",
+      "Confirm continuing"
+    ],
+    "checks": [
+      {
+        "afterStep": 0,
+        "expectText": "Protection"
+      },
+      {
+        "afterStep": 1,
+        "expectText": "Go Back to Safety"
+      },
+      {
+        "afterStep": 2,
+        "expectText": "Go Back to Safety"
+      },
+      {
+        "afterStep": 3,
+        "expectText": "Protection"
+      }
+    ]
+  }
+}

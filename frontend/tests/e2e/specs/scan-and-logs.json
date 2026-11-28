@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "spec": {
+    "id": "scan-and-logs",
+    "kind": "interactive",
+    "goal": "Scanning a URL produces a risk result and the Logs screen filters and opens a record",
+    "requirementIndexes": [
+      12
+    ],
+    "acceptanceCriteriaIndexes": [
+      7
+    ],
+    "steps": [
+      "Open the app",
+      "Press the Scan tab",
+      "Scan the URL example.com",
+      "Press the Logs tab",
+      "Search the logs for example.com",
+      "Open the example.com record"
+    ],
+    "checks": [
+      {
+        "afterStep": 0,
+        "expectText": "Protection"
+      },
+      {
+        "afterStep": 1,
+        "expectText": "Website address"
+      },
+      {
+        "afterStep": 2,
+        "expectText": "example.com"
+      },
+      {
+        "afterStep": 3,
+        "expectText": "scans"
+      },
+      {
+        "afterStep": 4,
+        "expectText": "example.com"
+      },
+      {
+        "afterStep": 5,
+        "expectText": "Detection signals"
+      }
+    ]
+  }
+}

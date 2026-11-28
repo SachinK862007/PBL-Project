@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "spec": {
+    "id": "logs-search-filter-detail",
+    "kind": "interactive",
+    "goal": "Logs search and risk filters narrow the list and a record opens its detail view with a back action",
+    "requirementIndexes": [],
+    "acceptanceCriteriaIndexes": [],
+    "steps": [
+      "Open the Logs screen",
+      "Search for github",
+      "Clear the search",
+      "Filter the list to High Risk",
+      "Open the first record in the list",
+      "Go back to the list"
+    ],
+    "checks": [
+      {
+        "afterStep": 0,
+        "expectText": "Logs"
+      },
+      {
+        "afterStep": 0,
+        "expectText": "example.com"
+      },
+      {
+        "afterStep": 1,
+        "expectText": "No matching scans"
+      },
+      {
+        "afterStep": 2,
+        "expectText": "example.com"
+      },
+      {
+        "afterStep": 3,
+        "expectText": "High Risk"
+      },
+      {
+        "afterStep": 3,
+        "expectText": "secure-bank-login.co"
+      },
+      {
+        "afterStep": 4,
+        "expectText": "Back to logs"
+      },
+      {
+        "afterStep": 5,
+        "expectText": "secure-bank-login.co"
+      }
+    ]
+  }
+}

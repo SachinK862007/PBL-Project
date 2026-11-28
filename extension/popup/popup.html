@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SecureBrowse</title>
+    <link rel="stylesheet" href="../assets/theme.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+        <symbol id="i-shield-alert" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+        <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+        <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></symbol>
+        <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+        <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+        <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+        <symbol id="i-cpu" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></symbol>
+      </defs>
+    </svg>
+
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield-check"/></svg></span>
+        <span class="brand-name">SecureBrowse</span>
+      </div>
+      <div class="header-right">
+        <span class="pill on" id="protection-pill"><span class="pill-dot"></span><span id="protection-pill-text">Protection ON</span></span>
+        <button class="icon-btn" type="button" id="header-settings" aria-label="Open settings">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-settings"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <div class="toggle-card on" id="toggle-card">
+        <span class="toggle-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield-check"/></svg></span>
+        <div class="grow">
+          <p class="toggle-title" id="toggle-title">Protection ON</p>
+          <p class="hint truncate" id="toggle-sub">Scanning every page you open</p>
+        </div>
+        <button class="switch" id="protection-switch" role="switch" aria-checked="true" aria-label="Toggle protection"></button>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat">
+          <span class="stat-value" id="stat-scans">0</span>
+          <span class="stat-key">Scanned</span>
+        </div>
+        <div class="stat">
+          <span class="stat-value warn" id="stat-cautions">0</span>
+          <span class="stat-key">Cautions</span>
+        </div>
+        <button class="stat stat-button" type="button" id="stat-blocked" title="Open Blocked Websites">
+          <span class="stat-value bad" id="stat-blocked-value">0</span>
+          <span class="stat-key">Blocked</span>
+        </button>
+      </div>
+
+      <section class="site-card">
+        <div class="site-head">
+          <span class="site-icon"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><use href="#i-globe"/></svg></span>
+          <div class="grow">
+            <p class="label">Current website</p>
+            <p class="site-domain truncate" id="site-domain">No active website</p>
+          </div>
+          <span class="badge tone-neutral" id="site-level">Not analysed</span>
+        </div>
+        <p class="site-meta" id="site-connection" hidden></p>
+        <p class="hint" id="site-summary" style="margin-top: 8px">Open a page to see its local risk assessment.</p>
+        <div class="gauge" id="site-gauge" title="Weighted indicator index from the local engine (0 = high risk, 100 = safer). This is not a probability and is produced only from a completed analysis.">
+          <svg class="gauge-svg" viewBox="0 0 196 196" aria-hidden="true">
+            <defs>
+              <linearGradient id="gauge-fill" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="oklch(var(--primary))"/>
+                <stop offset="100%" id="gauge-end" stop-color="oklch(var(--muted-foreground))"/>
+              </linearGradient>
+            </defs>
+            <circle class="gauge-track" cx="98" cy="98" r="92" />
+            <circle class="gauge-arc" id="site-arc" cx="98" cy="98" r="92" />
+          </svg>
+          <div class="gauge-center">
+            <p class="gauge-readout"><span class="score tabular" id="site-score">—</span><span class="gauge-max">/100</span></p>
+            <p class="gauge-level" id="site-level-label">NOT ANALYSED</p>
+          </div>
+        </div>
+        <p class="gauge-caption">Local indicator score — not a probability</p>
+        <button class="btn btn-primary scan-full" type="button" id="scan-site">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-scan"/></svg>
+          <span id="scan-site-label">Scan this page</span>
+        </button>
+        <div id="home-reasons" class="reasons"></div>
+      </section>
+
+      <div class="block-card" id="block-actions" hidden>
+        <div class="block-head">
+          <span class="block-icon" id="block-icon">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield-alert"/></svg>
+          </span>
+          <div class="grow">
+            <p class="block-title" id="block-title">Block Website</p>
+            <p class="block-scope" id="block-scope">Blocks this domain and its subdomains.</p>
+          </div>
+        </div>
+        <div class="block-buttons">
+          <button class="btn btn-block-site" type="button" id="block-site">
+            <span class="spinner spinner-sm" id="block-spinner" hidden></span>
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield-alert"/></svg>
+            <span id="block-site-label">Block Website</span>
+          </button>
+          <button class="btn btn-outline" type="button" id="unblock-site" hidden>Unblock Website</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" type="button" id="open-details">
+          View Full Details
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow-right"/></svg>
+        </button>
+        <div class="action-row">
+          <button class="btn btn-outline btn-sm" type="button" id="open-scanner">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-scan"/></svg>
+            URL Scanner
+          </button>
+          <button class="btn btn-outline btn-sm" type="button" id="open-activity">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-file"/></svg>
+            Security Activity
+          </button>
+        </div>
+        <button class="btn btn-outline" type="button" id="open-account">
+          <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield"/></svg>
+          Local account &amp; security
+        </button>
+      </div>
+    </main>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

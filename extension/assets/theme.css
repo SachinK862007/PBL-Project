@@ -1,0 +1,86 @@
+/* ==========================================================================
+   SecureBrowse — shared design tokens (light + dark)
+   Every surface (popup, dashboard, warning page) links this file first, so a
+   single theme choice applies consistently everywhere.
+   ========================================================================== */
+
+@font-face { font-family: "Space Grotesk"; src: url("fonts/SpaceGrotesk.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "DM Sans"; src: url("fonts/DMSans.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("fonts/GeistMono.woff2") format("woff2"); font-display: swap; }
+
+:root,
+:root[data-theme="dark"] {
+  --font-display: "Space Grotesk";
+  --font-body: "DM Sans";
+  --font-mono: "Geist Mono";
+
+  --background: 0.155 0.026 262;
+  --foreground: 0.965 0.008 250;
+  --card: 0.215 0.03 263;
+  --popover: 0.245 0.032 263;
+
+  --primary: 0.64 0.185 258;
+  --primary-foreground: 0.99 0.005 250;
+  --secondary: 0.275 0.03 263;
+  --secondary-foreground: 0.9 0.012 252;
+  --muted: 0.27 0.026 263;
+  --muted-foreground: 0.7 0.022 255;
+  --accent: 0.68 0.15 252;
+  --destructive: 0.63 0.2 22;
+  --success: 0.76 0.155 158;
+  --success-foreground: 0.15 0.028 262;
+  --warning: 0.81 0.145 78;
+  --warning-foreground: 0.15 0.028 262;
+  --border: 0.315 0.026 263;
+  --input: 0.34 0.028 263;
+  --ring: 0.64 0.185 258;
+  --surface-raised: 0.25 0.032 263;
+  --surface-sunken: 0.135 0.024 262;
+
+  --gradient-primary: linear-gradient(135deg, oklch(0.66 0.19 258), oklch(0.58 0.17 268));
+  --gradient-panel: linear-gradient(180deg, oklch(0.262 0.034 263 / 0.9), oklch(0.225 0.03 263 / 0.9));
+  --shadow-panel: 0 8px 24px -12px oklch(0.08 0.02 262 / 0.7), 0 1px 0 0 oklch(0.4 0.03 263 / 0.18) inset;
+  --shadow-subtle: 0 1px 2px 0 oklch(0.1 0.02 262 / 0.35), 0 0 0 1px oklch(0.32 0.026 263 / 0.55);
+  --shadow-elevated: 0 18px 40px -18px oklch(0.06 0.02 262 / 0.85), 0 0 0 1px oklch(0.34 0.028 263 / 0.6);
+  --shadow-primary-glow: 0 8px 22px -10px oklch(0.64 0.185 258 / 0.65);
+  --overlay: oklch(0.08 0.02 262 / 0.72);
+  --body-glow: 0 0 0 0 transparent;
+
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --background: 0.973 0.004 247;
+  --foreground: 0.235 0.03 265;
+  --card: 1 0 0;
+  --popover: 1 0 0;
+
+  --primary: 0.546 0.214 262;
+  --primary-foreground: 1 0 0;
+  --secondary: 0.958 0.007 247;
+  --secondary-foreground: 0.235 0.03 265;
+  --muted: 0.945 0.008 247;
+  --muted-foreground: 0.554 0.023 257;
+  --accent: 0.546 0.214 262;
+  --destructive: 0.577 0.223 27;
+  --success: 0.627 0.17 149;
+  --success-foreground: 1 0 0;
+  --warning: 0.667 0.16 58;
+  --warning-foreground: 1 0 0;
+  --border: 0.923 0.01 248;
+  --input: 0.86 0.017 250;
+  --ring: 0.546 0.214 262;
+  --surface-raised: 1 0 0;
+  --surface-sunken: 0.958 0.007 247;
+
+  --gradient-primary: linear-gradient(135deg, oklch(0.58 0.21 262), oklch(0.51 0.2 268));
+  --gradient-panel: linear-gradient(180deg, oklch(1 0 0 / 0.95), oklch(0.985 0.004 250 / 0.95));
+  --shadow-panel: 0 10px 28px -18px oklch(0.4 0.04 260 / 0.35), 0 0 0 1px oklch(var(--border));
+  --shadow-subtle: 0 1px 2px 0 oklch(0.4 0.04 260 / 0.06), 0 0 0 1px oklch(var(--border));
+  --shadow-elevated: 0 20px 44px -22px oklch(0.35 0.04 260 / 0.35), 0 0 0 1px oklch(var(--border));
+  --shadow-primary-glow: 0 8px 20px -12px oklch(0.546 0.214 262 / 0.5);
+  --overlay: oklch(0.2 0.03 260 / 0.42);
+  --body-glow: 0 0 0 0 transparent;
+
+  color-scheme: light;
+}

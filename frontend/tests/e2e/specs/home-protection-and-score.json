@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "spec": {
+    "id": "home-protection-and-score",
+    "kind": "interactive",
+    "goal": "Home shows the current site, a circular risk score with its risk level, and the protection switch changes the score area",
+    "requirementIndexes": [],
+    "acceptanceCriteriaIndexes": [],
+    "steps": [
+      "Open the Home screen",
+      "Turn the protection switch off",
+      "Turn the protection switch back on"
+    ],
+    "checks": [
+      {
+        "afterStep": 0,
+        "expectText": "SecureBrowse"
+      },
+      {
+        "afterStep": 0,
+        "expectText": "Current site"
+      },
+      {
+        "afterStep": 0,
+        "expectText": "example.com"
+      },
+      {
+        "afterStep": 0,
+        "expectText": "82"
+      },
+      {
+        "afterStep": 0,
+        "expectText": "Safe"
+      },
+      {
+        "afterStep": 1,
+        "expectText": "Protection OFF"
+      },
+      {
+        "afterStep": 1,
+        "expectText": "Re-enable protection"
+      },
+      {
+        "afterStep": 2,
+        "expectText": "Protection ON"
+      },
+      {
+        "afterStep": 2,
+        "expectText": "82"
+      }
+    ]
+  }
+}

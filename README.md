@@ -1,219 +1,206 @@
 # SecureBrowse
 
-**SecureBrowse** is a PBL project focused on checking URLs for possible phishing and malicious activity.
+**A local-first Chrome security extension that explains why a link looks risky —
+without sending your browsing data anywhere.**
 
-The idea is simple: a user submits a URL, the application analyses its structure and, as integrations are added, checks it against external threat-intelligence sources. The result should explain whether a known threat was found or whether the scan could not reach a reliable conclusion.
+SecureBrowse is a VTU 3rd-semester AIML PBL project. It pairs a Manifest V3
+Chrome extension with a Python detection engine that runs on your own computer
+and is reached over Chrome Native Messaging.
 
-> **Project status:** This README describes the planned scope and design. It does not claim that the URL scanner, external API integrations, or risk assessment are already implemented. Update the status as each part is built and tested.
+> **Status:** functional implementation. Every risk value, model status and log
+> entry shown in the UI comes from the running engine. There is no demo mode and
+> no mock data in the shipped UI.
+>
+> The earlier draft in this repository planned a Flask web app with PhishTank /
+> URLhaus / OpenPhish / Safe Browsing integrations. That design was **replaced**
+> by the local-only extension described here, because the project requirement is
+> that no URL, page information or browsing log is ever transmitted.
 
-## What the project aims to do
+---
 
-- Accept a URL from the user.
-- Validate the input before analysis.
-- Inspect basic URL and domain patterns for suspicious characteristics.
-- Check the URL against selected threat-intelligence sources when those integrations are implemented.
-- Show a clear result and the reason behind it where data is available.
+## What it actually does
 
-SecureBrowse is intended as a support tool. A result with no known threat found is not a guarantee that a website is safe.
+| Capability | How it works |
+|---|---|
+| Toolbar shield with a live risk badge | Green / amber / red / grey badge kept in sync with the current tab |
+| Compact popup | Protection toggle, real Scanned / Cautions / Blocked counters (Blocked is clickable), current-tab result, shortcuts into the dashboard |
+| Full Details dashboard | Opens as a full browser tab with a fixed sidebar: Overview, Blocked Websites, URL Scanner, Security Activity, Detection Engine, Local Account & Security, Privacy & Data, About. One large ON/OFF control on Overview; theme and settings shortcuts sit at the bottom of the sidebar |
+| URL analysis | Local threat-intelligence lookup → 26 structural features → 21 heuristic rules (+ a stacking rule) + a local Random Forest + a local blocklist |
+| Threat intelligence | Phishing Army + OpenPhish community feeds downloaded on a schedule, validated, deduplicated and stored locally; confirmed matches become Blocked and cannot be downgraded by the model or an allowlist |
+| Explainable results | Every deducted point maps to a named finding with the concrete value that triggered it |
+| Warning page | Extension-hosted, cannot be spoofed by a website; exactly three actions, and an authenticated one-time override for non-blocklist results |
+| Local account | Username + password + secret key, PBKDF2-SHA256, escalating cooldown, constant-time comparison; stored separately from the protection toggle |
+| Themes | Persistent Light and Dark themes applied to the popup, dashboard and warning page |
+| Pre-request blocking | `declarativeNetRequest` rules generated from the local blocklist and from confirmed threat matches (exact `requestDomains`, verified by reading the rule set back) |
+| Search-result labels | Labels beside visible results; never re-orders the provider's ranking |
+| Security activity | Domain + redacted path only, search, event-type and risk filters, sorting, JSON export |
 
-## Planned workflow
+### What it explicitly does **not** do
+
+- No server, no cloud database, no API keys, no OAuth.
+- No external phishing API, no Safe Browsing, no DNS lookups from the detector.
+- The only download is public threat-feed data; no visited URL or search query is ever sent.
+- No page text, form values, cookies or clipboard contents.
+- No `chrome.storage.sync`.
+- It will not claim a site is "guaranteed safe".
+
+---
+
+## Requirements
+
+- Windows 10/11 (the setup scripts target Windows; the Python engine itself is cross-platform)
+- Python 3.10+ (verified here on 3.14.3)
+- Google Chrome 116 or newer
+
+## Quick start
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup_windows.ps1
+```
+
+That script checks Python, creates `.venv`, installs pinned dependencies into it,
+trains the model if it is missing, generates the icons and builds the native host.
+
+Then:
+
+1. `chrome://extensions` → enable **Developer mode** → **Load unpacked** →
+   select the `extension` folder.
+2. Copy the 32-character extension ID.
+3. ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\register_native_host.ps1 -ExtensionId <YOUR_ID>
+   ```
+4. Reload the extension, open a website, click the shield.
+5. Create your local lock in **Full Details → Local Account & Security**.
+
+Detailed instructions and troubleshooting: [`documentation/installation.md`](documentation/installation.md).
+
+---
+
+## Project structure
 
 ```text
-User enters a URL
-        |
-        v
-Input validation
-        |
-        v
-URL analysis
-        |
-        v
-Threat-intelligence checks
-        |
-        v
-Combine available results
-        |
-        v
-Display result to the user
+PBL-Project/
+├── extension/                      # Chrome MV3 extension (no build step)
+│   ├── manifest.json
+│   ├── background/service_worker.js
+│   ├── content/page_analyzer.js    # page structure + link interception
+│   ├── content/search_labels.js    # search-result labels
+│   ├── popup/  (html, css, js)     # compact popup
+│   ├── details/(html, css, js)     # sidebar dashboard + local account
+│   ├── warning/(html, css, js)     # extension-hosted warning page
+│   ├── lib/    constants, storage, lock, native, url, theme
+│   ├── assets/ theme.css + fonts + icons
+│   ├── data/   local_blocklist.json, local_allowlist.json
+│   └── assets/ icons + woff2 fonts
+│
+├── python_engine/
+│   ├── native_host.py              # stdin/stdout protocol host
+│   ├── message_protocol.py         # 4-byte length framing + validation
+│   ├── detector/
+│   │   ├── url_validator.py        url_normalizer.py
+│   │   ├── feature_extractor.py    heuristic_engine.py
+│   │   ├── brand_detector.py       blocklist.py
+│   │   ├── page_signals.py         ml_detector.py
+│   │   ├── risk_scorer.py          explanation_engine.py
+│   │   ├── threat_intel.py         # public feed download + local dataset
+│   │   └── engine.py               # orchestrator
+│   ├── models/                     # trained artifact + SHA-256 metadata
+│   └── resources/brands.json
+│
+├── ml_training/  dataset.py, train_model.py, evaluate_model.py, reports/
+├── tests/        9 test modules, 100+ checks
+├── scripts/      setup / run_tests / build / register / unregister (.ps1)
+├── documentation/ architecture, installation, privacy, third_party_licenses
+├── PRIVACY.md  SECURITY.md  THIRD_PARTY_NOTICES.md  requirements.txt
+└── frontend/      the original design reference (React + Tailwind, not shipped)
 ```
 
-If a threat source is unavailable or returns an error, the application should show that the check was incomplete. It should not treat an API failure as proof that the URL is safe.
+---
 
-## Planned modules
+## How scoring works
 
-| Module | Responsibility |
-|---|---|
-| URL input and validation | Accept a URL and reject empty or invalid input. |
-| URL analysis | Extract URL/domain information and check basic suspicious patterns. |
-| Threat-intelligence checks | Query the selected sources when their integrations are added. |
-| Result handling | Combine available findings and handle unavailable sources. |
-| User interface | Let the user submit a URL and view the result. |
-
-These are planned responsibilities. The final module names and boundaries may change during implementation.
-
-## Technology stack
-
-The earlier project draft proposed the following stack. Treat it as the current **working proposal**, not as a list of technologies already used in a finished implementation.
-
-| Technology | Intended use | Status in this project |
-|---|---|---|
-| Python | Backend logic and URL analysis | Proposed |
-| Flask | Python web application framework | Proposed; confirm before implementation |
-| HTML and CSS | Page structure and styling | Proposed |
-| JavaScript | Frontend interactions | Proposed |
-| HTTP requests / REST APIs | Communicating with threat-intelligence services | Planned |
-| Git and GitHub | Version control and project hosting | Development tools |
-| Visual Studio Code | Development environment | Development tool |
-
-SQLite is not listed as a current dependency because a database requirement has not been established. Add a database only if the project needs to store scan history or other persistent data.
-
-## Threat-intelligence resources
-
-These are the four resources selected for investigation. They are **planned sources**, not confirmed working integrations.
-
-| Resource | What it provides | Intended use |
-|---|---|---|
-| [PhishTank](https://phishtank.org/) | Community-reported and verified phishing information | Check whether a submitted URL is known as a phishing URL. |
-| [URLhaus](https://urlhaus.abuse.ch/) | Information about URLs used to distribute malware | Check for known malware-distribution URLs. |
-| [OpenPhish](https://openphish.com/) | Phishing intelligence and phishing URL data | Check for URLs present in its available phishing data. |
-| [Google Safe Browsing](https://developers.google.com/safe-browsing) | Information about unsafe web resources, including phishing and malware | Check whether a URL is identified as unsafe by the service. |
-
-Before implementing an integration, check the provider's current API/feed documentation, access requirements, rate limits, attribution requirements, and usage terms. Do not put API keys directly in source code or commit them to GitHub.
-
-## GitHub reference repositories
-
-These repositories are references for learning and design. SecureBrowse is a separate project and does not automatically include their code or features.
-
-1. **[ScamShield-Pro](https://github.com/rehan-ml/ScamShield-Pro)** — a reference project to review for ideas related to scam and phishing protection.
-2. **[URL Reputation Checker](https://github.com/newuni/url-reputation)** — a multi-source URL/domain reputation checker. Review its approach to source checks and aggregated results.
-3. **[Phishing.Database](https://github.com/Phishing-Database/Phishing.Database)** — a community-maintained collection of phishing domains and URLs that can be studied as a threat-data reference.
-
-Review each repository's license and documentation before reusing code or data. Referencing a repository does not mean it has been copied into SecureBrowse.
-
-## Proposed folder structure
-
-This is a starting structure for the proposed Python/Flask implementation. It is not a claim that these files already exist.
+The score is a **0–100 indicator index**, not a calibrated probability.
 
 ```text
-SecureBrowse/
-├── app.py
-├── requirements.txt
-├── .env.example
-├── .gitignore
-├── README.md
-│
-├── modules/
-│   ├── __init__.py
-│   ├── url_validator.py
-│   ├── url_analyzer.py
-│   ├── threat_sources.py
-│   └── result_handler.py
-│
-├── templates/
-│   └── index.html
-│
-├── static/
-│   ├── css/
-│   │   └── style.css
-│   └── js/
-│       └── script.js
-│
-└── tests/
-    ├── test_url_validator.py
-    └── test_url_analyzer.py
+start at 100
+ − each heuristic penalty      (e.g. raw IP −25, brand lookalike −35, punitive TLD −10)
+ − page-structure penalty      (capped at 30; password field, cross-host form action)
+ ± model assistance            (only inside the 35–75 band, capped at ±15 points)
+ = score
+
+≥ 70 → Low Risk     40–69 → Caution     < 40 → High Risk
 ```
 
-Keep the structure small at first. Add separate files for individual threat providers only when those integrations are actually being implemented.
+A decisive impersonation indicator (brand lookalike, brand name pushed into an
+unrelated domain's subdomain, or an `@` hiding the destination) forces High Risk
+and caps the score at 30 — a single model probability is never allowed to
+overrule explainable evidence. A local blocklist match forces High Risk at ≤ 8
+and cannot be overridden.
 
-## Setup and installation
+**The model is trained on synthetic, template-generated URLs.** Its reported
+metrics describe that synthetic distribution only; they are *not* a claim of
+real-world phishing accuracy.
 
-The commands below apply if the project is implemented using the proposed Python/Flask stack and the listed files have been created.
+Measured on a held-out split grouped by domain (1,452 samples, 6,000 generated):
+accuracy 0.9938, precision 0.9870, recall 1.0000, F1 0.9935, false-positive rate
+1.17%, false-negative rate 0%. Reproduce with `ml_training/train_model.py` and
+`ml_training/evaluate_model.py`; raw figures are in
+`ml_training/reports/evaluation.json`, and the generator is
+`ml_training/dataset.py`.
 
-### 1. Get the project
+---
 
-```bash
-git clone <YOUR_REPOSITORY_URL>
-cd SecureBrowse
+## Privacy and security
+
+Read [`PRIVACY.md`](PRIVACY.md) and [`SECURITY.md`](SECURITY.md).
+
+The two guarantees that matter most:
+
+1. **No browsing-data egress.** Only the threat-feed module may touch the
+   network, it downloads feed files only, and tests enforce both.
+2. **No stored secrets.** Only salted PBKDF2 verifiers exist; the password and
+   the secret key are both required to override a high-risk warning.
+
+---
+
+## Tests
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run_tests.ps1
 ```
 
-Replace `<YOUR_REPOSITORY_URL>` with the actual GitHub repository URL.
+or directly:
 
-### 2. Create a virtual environment
-
-```bash
-python -m venv .venv
+```powershell
+.venv\Scripts\python.exe -m pytest tests -q
+.venv\Scripts\python.exe -m ruff check python_engine ml_training tests scripts
 ```
 
-Activate it on Windows:
+The suite covers validation, normalisation, feature extraction, heuristics,
+scoring, the ML contract, native messaging framing (including malformed frames),
+privacy invariants, end-to-end engine behaviour, threat-feed validation and
+preservation, log-reset behaviour, and static validation of the extension
+package. Every threat-feed test injects its own fetcher, so no network access and
+no live malicious website are required.
 
-```bash
-.venv\Scripts\activate
-```
+---
 
-Activate it on macOS/Linux:
+## Known limitations
 
-```bash
-source .venv/bin/activate
-```
+- A domain is only covered by a pre-request blocking rule after it is on the
+  local blocklist or after a threat match has been seen once. Heuristic-only
+  pages are assessed immediately after navigation starts.
+- Threat feeds are community lists: coverage is partial, and false positives are
+  possible. A confirmed feed match is shown as Blocked and cannot be overridden
+  from the interface.
+- No certificate inspection or domain-age data: that would require sending each
+  visited address to a third party, which this project does not do.
+- The local lock protects the override action in SecureBrowse. It is not a
+  substitute for OS-level security or full-disk encryption.
+- Windows native-host integration requires the registration step; a bare
+  `Load unpacked` will report the engine as *Offline* until it is done.
 
-### 3. Install dependencies
+## Licence
 
-After the project's actual dependencies have been added to `requirements.txt`, run:
-
-```bash
-pip install -r requirements.txt
-```
-
-### 4. Configure API credentials
-
-When an integration requires a key, keep it in a local environment file or environment variable. Use `.env.example` to document the required variable names without including real credentials. Keep `.env` out of Git.
-
-### 5. Run the application
-
-When `app.py` contains the Flask application entry point, run:
-
-```bash
-python app.py
-```
-
-Open the local address printed by Flask in your browser. The run command will not work until the application entry point and dependencies have been implemented.
-
-## Testing plan
-
-Test each part separately before relying on the combined result.
-
-| Test | Expected behaviour |
-|---|---|
-| Empty input | Show a validation message. |
-| Invalid URL format | Reject the input or explain what is invalid. |
-| Valid URL | Continue to URL analysis. |
-| Suspicious URL pattern | Report the pattern as an indicator, not automatic proof of a phishing attack. |
-| URL listed by a source | Show which source reported it. |
-| No listing returned | Say that no match was found in the sources checked; do not promise the URL is safe. |
-| Source timeout or API error | Mark that source as unavailable and show that the scan is incomplete. |
-
-Use mock responses or safe test data when testing. Do not open suspected phishing or malware links in a normal browser just to test the project.
-
-## Future improvements
-
-These are possible extensions, not current features:
-
-- Add more URL and domain signals after the basic scanner works.
-- Add scan history if persistent storage is needed.
-- Improve the result explanation so users can see which checks influenced the outcome.
-- Consider a browser extension after the web application is stable.
-- Evaluate machine-learning-based detection only after collecting suitable, responsibly sourced data and establishing a reliable baseline.
-
-## Limitations
-
-- New phishing or malware URLs may not yet appear in the sources being checked.
-- Threat feeds and APIs may have access limits, delays, or outages.
-- URL patterns alone cannot reliably prove that a website is malicious.
-- False positives and missed detections are possible.
-- A URL that is not listed by the checked sources is not necessarily safe.
-
-## Conclusion
-
-SecureBrowse is being developed as a focused PBL project for URL checking and phishing/malicious-link awareness. The initial work is to build URL input and validation, add basic URL analysis, and then integrate the selected threat-intelligence sources. Results should remain transparent about what was checked and what could not be checked.
-
-The goal is a practical tool that helps users make more informed decisions—not a system that guarantees website safety.
+Coursework project. Third-party attributions and font/icon licences are in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

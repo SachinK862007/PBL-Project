@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SecureBrowse — Security Warning</title>
+    <link rel="stylesheet" href="../assets/theme.css" />
+    <link rel="stylesheet" href="../details/details.css" />
+    <link rel="stylesheet" href="warning.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-shield-alert" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+        <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+        <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+        <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+        <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+      </defs>
+    </svg>
+
+    <div class="warning-shell">
+      <main class="warning-card" id="warning-card">
+        <div class="warning-hero">
+          <span class="warning-emblem">
+            <svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield-alert"/></svg>
+          </span>
+          <p class="warning-kicker">SecureBrowse Security Warning</p>
+          <h1 class="warning-title">This website has suspicious characteristics.</h1>
+          <p class="warning-body-text">
+            Entering personal, financial or login information could expose your information.
+          </p>
+        </div>
+
+        <div class="warning-content">
+          <div class="domain-row">
+            <span class="domain-icon"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-globe"/></svg></span>
+            <div style="min-width: 0">
+              <p class="label" style="font-size: 10px">You tried to visit</p>
+              <p class="domain-name" id="w-domain">—</p>
+            </div>
+          </div>
+
+          <div class="metrics">
+            <div class="metric">
+              <p class="metric-value" id="w-level">High Risk</p>
+              <p class="metric-key">Risk level</p>
+            </div>
+            <div class="metric">
+              <p class="metric-value" id="w-score">—</p>
+              <p class="metric-key">Indicator score</p>
+            </div>
+            <div class="metric">
+              <p class="metric-value" id="w-blocked" style="font-size: 14px">—</p>
+              <p class="metric-key">Local blocklist</p>
+            </div>
+          </div>
+
+          <div class="reason-block">
+            <p class="label">Reasons detected</p>
+            <ul class="reason-list" id="w-reasons"><li><span class="reason-bullet"></span><span>Loading the detection details…</span></li></ul>
+          </div>
+
+          <div id="w-lock-notice"></div>
+
+          <div class="actions">
+            <button class="btn btn-primary btn-lg" type="button" id="w-back">
+              <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-shield-check"/></svg>
+              Back to Search Page
+            </button>
+            <button class="btn btn-outline btn-lg" type="button" id="w-continue">
+              Continue Anyway
+            </button>
+            <button class="btn btn-outline btn-lg" type="button" id="w-dashboard">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-grid"/></svg>
+              Back to SecureBrowse
+            </button>
+          </div>
+          <p class="hint" id="w-continue-note"></p>
+
+          <button class="link-btn" type="button" id="w-details">View detection details</button>
+
+          <div class="details-panel" id="w-details-panel" hidden>
+            <p class="label">Supporting evidence</p>
+            <ul class="reason-list" id="w-evidence"></ul>
+            <p class="label" style="margin-top: 14px">Why this page was stopped</p>
+            <p class="hint" id="w-why" style="margin-top: 4px">—</p>
+            <p class="label" style="margin-top: 14px">Recommended safe action</p>
+            <p class="hint" id="w-recommendation" style="margin-top: 4px">—</p>
+            <div class="evidence-grid" id="w-metadata"></div>
+            <div id="w-official"></div>
+          </div>
+
+          <form class="override-form" id="w-override-form" hidden novalidate>
+            <div class="banner banner-warning">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: 0 0 auto; margin-top: 1px"><use href="#i-lock"/></svg>
+              <span>Your local account requires the username, password <strong>and</strong> secret key. The override applies to this visit only.</span>
+            </div>
+            <label class="field">
+              <span class="label">Local username</span>
+              <input class="input" id="w-username" type="text" autocomplete="username" placeholder="Local username" />
+            </label>
+            <label class="field">
+              <span class="label">Password</span>
+              <div class="secret-row">
+                <input class="input" id="w-password" type="password" autocomplete="current-password" placeholder="Password" />
+                <button class="reveal" type="button" data-reveal="w-password" aria-label="Show password">Show</button>
+              </div>
+            </label>
+            <label class="field">
+              <span class="label">Secret key</span>
+              <div class="secret-row">
+                <input class="input" id="w-secret" type="password" autocomplete="off" placeholder="Secret key" />
+                <button class="reveal" type="button" data-reveal="w-secret" aria-label="Show secret key">Show</button>
+              </div>
+            </label>
+            <label class="ack">
+              <input type="checkbox" id="w-ack" />
+              <span>I understand this site is flagged as high risk and I accept the risk of continuing for this visit only.</span>
+            </label>
+            <p class="error-text" id="w-error" hidden></p>
+            <div class="action-row">
+              <button class="btn btn-outline" type="button" id="w-cancel">Cancel</button>
+              <button class="btn btn-danger" type="submit" id="w-submit">Unlock and continue once</button>
+            </div>
+          </form>
+
+          <p class="hint" id="w-time" style="text-align: center; font-size: 10.5px">—</p>
+        </div>
+      </main>
+
+      <p class="footnote">
+        SecureBrowse assessed this address locally on your computer. The score is a weighted indicator index, not a
+        calibrated probability, and it cannot prove a site is malicious or safe. Confirmed local blocklist threats
+        cannot be overridden.
+      </p>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <script type="module" src="warning.js"></script>
+  </body>
+</html>

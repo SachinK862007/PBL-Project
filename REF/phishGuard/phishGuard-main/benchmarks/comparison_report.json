@@ -1,0 +1,194 @@
+{
+    "rf_baseline": {
+        "timestamp": "2026-08-22T12:41:36.180358",
+        "model": "rf_baseline",
+        "metrics": {
+            "training_resources": {
+                "time_seconds": 0.8734328746795654,
+                "peak_memory_mb": 34.81282711029053,
+                "process_memory_mb": 476.1015625
+            },
+            "inference_resources": {
+                "time_seconds": 0.058828115463256836,
+                "peak_memory_mb": 3.938145637512207,
+                "process_memory_mb": 478.65625,
+                "latency_per_sample_ms": 0.008353893135935365
+            },
+            "evaluation": {
+                "accuracy": 0.9103947742118716,
+                "precision": 0.8798920377867746,
+                "recall": 0.9460243760882182,
+                "f1": 0.9117605929240665,
+                "roc_auc": 0.9766021380562784,
+                "pr_auc": 0.9748713629513832,
+                "fpr": 0.12374860956618465,
+                "fnr": 0.053975623911781775
+            }
+        },
+        "feature_importances": {
+            "path_length": 0.2267481332569627,
+            "num_slashes": 0.1913007031942606,
+            "url_depth": 0.1394212763315702,
+            "url_length": 0.09103293396359222,
+            "dns_record": 0.08420219757274144,
+            "tld": 0.03872697995058281,
+            "special_char_ratio": 0.03647709365439668,
+            "domain_entropy": 0.030990361414900868,
+            "tld_length": 0.026709742031705983,
+            "domain_length": 0.02661113727040122,
+            "domain_digit_ratio": 0.023501681585021687,
+            "query_length": 0.020163351687168346,
+            "num_dots": 0.013331468001559437,
+            "has_query": 0.01133823059272267,
+            "subdomain_depth": 0.010779122941036943,
+            "num_parameters": 0.010597276179563837,
+            "has_subdomain": 0.008965765851633202,
+            "num_hyphens_domain": 0.0027642577205822683,
+            "has_dash": 0.0021660267048242148,
+            "has_ip": 0.0019518138933081214,
+            "has_encoding": 0.001562285430800972,
+            "has_at": 0.000549808076886082,
+            "has_punycode": 5.951134769138424e-05,
+            "https": 2.5792040549248786e-05,
+            "fragment_length": 2.304930553691315e-05,
+            "has_explicit_port": 0.0
+        }
+    },
+    "xgboost": {
+        "timestamp": "2026-08-22T12:41:36.910078",
+        "model": "xgboost",
+        "metrics": {
+            "training_resources": {
+                "time_seconds": 0.6060070991516113,
+                "peak_memory_mb": 2.6996116638183594,
+                "process_memory_mb": 636.94921875
+            },
+            "inference_resources": {
+                "time_seconds": 0.032442569732666016,
+                "peak_memory_mb": 0.9270105361938477,
+                "process_memory_mb": 638.55078125,
+                "latency_per_sample_ms": 0.004607010754425734
+            },
+            "evaluation": {
+                "accuracy": 0.9142289122408407,
+                "precision": 0.8895285087719298,
+                "recall": 0.9416715031921068,
+                "f1": 0.9148576261629546,
+                "roc_auc": 0.9781261681096622,
+                "pr_auc": 0.9774888382862454,
+                "fpr": 0.11206896551724138,
+                "fnr": 0.05832849680789321
+            }
+        },
+        "feature_importances": {
+            "num_slashes": 0.5330008268356323,
+            "dns_record": 0.14022792875766754,
+            "tld_length": 0.06290532648563385,
+            "query_length": 0.03652779757976532,
+            "path_length": 0.024958042427897453,
+            "domain_digit_ratio": 0.024756697937846184,
+            "tld": 0.02129192464053631,
+            "num_dots": 0.016893206164240837,
+            "url_depth": 0.016472354531288147,
+            "has_query": 0.016268877312541008,
+            "special_char_ratio": 0.015436106361448765,
+            "domain_length": 0.012560968287289143,
+            "has_dash": 0.012313861399888992,
+            "has_at": 0.011605864390730858,
+            "has_ip": 0.011356106027960777,
+            "url_length": 0.009105398319661617,
+            "has_encoding": 0.008569696918129921,
+            "domain_entropy": 0.008290914818644524,
+            "num_parameters": 0.0069343834184110165,
+            "https": 0.003784840926527977,
+            "has_punycode": 0.0035986213479191065,
+            "num_hyphens_domain": 0.003140255343168974,
+            "has_subdomain": 0.0,
+            "fragment_length": 0.0,
+            "subdomain_depth": 0.0,
+            "has_explicit_port": 0.0
+        }
+    },
+    "catboost": {
+        "timestamp": "2026-08-22T12:41:38.354347",
+        "model": "catboost",
+        "metrics": {
+            "training_resources": {
+                "time_seconds": 1.4108781814575195,
+                "peak_memory_mb": 0.060794830322265625,
+                "process_memory_mb": 683.02734375
+            },
+            "inference_resources": {
+                "time_seconds": 0.013797283172607422,
+                "peak_memory_mb": 0.12009048461914062,
+                "process_memory_mb": 683.8671875,
+                "latency_per_sample_ms": 0.0019592847447610653
+            },
+            "evaluation": {
+                "accuracy": 0.9157909684748651,
+                "precision": 0.8917879703378193,
+                "recall": 0.9422518862449216,
+                "f1": 0.9163256667137012,
+                "roc_auc": 0.9790337025662745,
+                "pr_auc": 0.9783495868099444,
+                "fpr": 0.10956618464961068,
+                "fnr": 0.05774811375507835
+            }
+        },
+        "feature_importances": {
+            "num_slashes": 36.71080939854032,
+            "path_length": 11.600403678704177,
+            "dns_record": 9.501790140555554,
+            "tld": 6.526824998286888,
+            "special_char_ratio": 6.307099466564366,
+            "domain_digit_ratio": 4.939617856761137,
+            "tld_length": 4.1137917506775565,
+            "url_depth": 3.524139135193013,
+            "subdomain_depth": 2.7939596435124625,
+            "domain_length": 2.756544677660317,
+            "domain_entropy": 2.7429951502164505,
+            "url_length": 2.3092371135835683,
+            "query_length": 1.6371624219336025,
+            "has_subdomain": 1.2444629449921483,
+            "num_dots": 1.1924489810760517,
+            "num_parameters": 0.4944828036034899,
+            "has_query": 0.44178597022624294,
+            "has_dash": 0.39315681907354094,
+            "has_at": 0.37428148099800124,
+            "num_hyphens_domain": 0.24673342363842443,
+            "has_encoding": 0.14211878954190996,
+            "https": 0.006153354660745097,
+            "has_ip": 0.0,
+            "fragment_length": 0.0,
+            "has_punycode": 0.0,
+            "has_explicit_port": 0.0
+        }
+    },
+    "char_cnn": {
+        "timestamp": "2026-08-22T12:42:08.773962",
+        "model": "char_cnn",
+        "metrics": {
+            "training_resources": {
+                "time_seconds": 29.31570792198181,
+                "peak_memory_mb": 67.16972827911377,
+                "process_memory_mb": 875.421875
+            },
+            "inference_resources": {
+                "time_seconds": 0.5829019546508789,
+                "peak_memory_mb": 10.747505187988281,
+                "process_memory_mb": 800.67578125,
+                "latency_per_sample_ms": 0.08277505746249346
+            },
+            "evaluation": {
+                "accuracy": 0.9342516330587901,
+                "precision": 0.9109947643979057,
+                "recall": 0.95937318630296,
+                "f1": 0.9345583038869258,
+                "roc_auc": 0.9857580196478063,
+                "pr_auc": 0.9861975329454907,
+                "fpr": 0.08982202447163515,
+                "fnr": 0.04062681369704005
+            }
+        }
+    }
+}

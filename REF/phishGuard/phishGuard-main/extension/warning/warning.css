@@ -1,0 +1,312 @@
+:root {
+    --bg-color: #000000;
+    --glass-bg: rgba(255, 255, 255, 0.05);
+    --glass-border: rgba(255, 255, 255, 0.2);
+    --text-primary: #ffffff;
+    --text-secondary: #aaaaaa;
+    --accent: #ffffff;
+    --warning-red: #ff3333; /* For specific warning highlights */
+    --accent-text: #000000;
+    --success: #00e676;
+    --warning: #ff9800;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-primary);
+    font-family: 'Smooch Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: #000000;
+}
+
+.warning-container {
+    max-width: 800px;
+    padding: 40px;
+    width: 100%;
+}
+
+.icon-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.alert-icon {
+    width: 48px;
+    height: 48px;
+    margin-right: 16px;
+    color: var(--warning-red);
+}
+
+h1 {
+    font-size: 42px;
+    margin: 0;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.description {
+    font-size: 24px;
+    line-height: 1.5;
+    margin-bottom: 40px;
+    max-width: 700px;
+    color: var(--text-secondary);
+}
+
+.card {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 0;
+    /* Sharp edges */
+    padding: 30px;
+    margin-bottom: 40px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    border-bottom: 1px solid var(--glass-border);
+    padding-bottom: 15px;
+}
+
+.card-header h2 {
+    margin: 0;
+    font-size: 28px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+}
+
+.badge {
+    background: rgba(255, 51, 51, 0.1);
+    border: 1px solid var(--warning-red);
+    color: var(--warning-red);
+    padding: 8px 16px;
+    border-radius: 0;
+    font-weight: 700;
+    font-size: 18px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+/* Score Ring */
+.score-container {
+    display: flex;
+    align-items: center;
+    margin-bottom: 30px;
+    padding: 20px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+}
+
+.score-ring {
+    width: 80px;
+    height: 80px;
+    margin-right: 25px;
+}
+
+.circular-chart {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    max-height: 250px;
+}
+
+.circle-bg {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.1);
+    stroke-width: 3;
+}
+
+.circle {
+    fill: none;
+    stroke: var(--warning-red);
+    stroke-width: 3.5;
+    stroke-linecap: square;
+    transition: stroke-dasharray 1s ease-out;
+}
+
+.percentage {
+    fill: var(--warning-red);
+    font-family: 'Smooch Sans', sans-serif;
+    font-size: 14px;
+    text-anchor: middle;
+    font-weight: bold;
+}
+
+.score-label {
+    font-size: 18px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.sub-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    display: block;
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+}
+
+.reasons-box {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    padding: 20px;
+    margin-bottom: 15px;
+}
+
+.reasons-box h3 {
+    margin-top: 0;
+    font-size: 22px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 20px;
+}
+
+.reasons-box ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.reasons-box ul li {
+    margin-bottom: 12px;
+    font-size: 20px;
+    position: relative;
+    padding-left: 15px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+
+.actions {
+    display: flex;
+    gap: 20px;
+    margin-top: 30px;
+}
+
+.btn {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 0;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    transition: background 0.3s;
+    font-family: 'Smooch Sans', sans-serif;
+}
+
+.btn-primary {
+    background: var(--accent);
+    color: var(--accent-text);
+}
+
+.btn-primary:hover {
+    background: #5c0202;
+    border-color: #5c0202;
+}
+
+.btn-ghost {
+    background: transparent;
+    color: var(--accent);
+}
+
+.btn-ghost:hover {
+    background: rgba(138, 3, 3, 0.05);
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* Feedback Buttons */
+.feedback-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.feedback-btn {
+    background: transparent;
+    border: 1px solid var(--glass-border);
+    color: var(--text-secondary);
+    padding: 12px 24px;
+    font-size: 18px;
+    cursor: pointer;
+    border-radius: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.3s;
+    font-family: 'Smooch Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.feedback-btn:hover {
+    background: rgba(138, 3, 3, 0.05);
+}
+
+.feedback-btn.correct { border-color: var(--success); color: var(--success); }
+.feedback-btn.correct:hover { background: rgba(0, 230, 118, 0.05); }
+
+.feedback-btn.fp { border-color: var(--warning); color: var(--warning); }
+.feedback-btn.fp:hover { background: rgba(255, 152, 0, 0.05); }
+
+/* Modal Overlay */
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.85);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+.modal-content {
+    background: var(--bg-color);
+    border: 1px solid var(--glass-border);
+    padding: 30px;
+    width: 90%;
+    max-width: 400px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+.modal-content h3 {
+    margin-top: 0;
+    text-transform: uppercase;
+    font-size: 24px;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--glass-border);
+    padding-bottom: 15px;
+    color: var(--text-primary);
+}
+.modal-content p {
+    font-size: 20px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 25px;
+}
+.modal-actions {
+    display: flex;
+    flex-direction: column;
+}

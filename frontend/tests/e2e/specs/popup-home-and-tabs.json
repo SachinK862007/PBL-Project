@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "spec": {
+    "id": "popup-home-and-tabs",
+    "kind": "interactive",
+    "goal": "The popup panel loads under a browser toolbar and its tabs switch between Home, Scan, Logs and Settings",
+    "requirementIndexes": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      12
+    ],
+    "acceptanceCriteriaIndexes": [
+      0,
+      1,
+      2,
+      6
+    ],
+    "steps": [
+      "Open the app",
+      "Press the Scan tab",
+      "Press the Logs tab",
+      "Press the Settings tab",
+      "Press the Home tab"
+    ],
+    "checks": [
+      {
+        "afterStep": 0,
+        "expectText": "SecureBrowse"
+      },
+      {
+        "afterStep": 0,
+        "expectText": "Protection"
+      },
+      {
+        "afterStep": 1,
+        "expectText": "Website address"
+      },
+      {
+        "afterStep": 2,
+        "expectText": "scans"
+      },
+      {
+        "afterStep": 3,
+        "expectText": "Privacy"
+      },
+      {
+        "afterStep": 4,
+        "expectText": "Protection"
+      }
+    ]
+  }
+}

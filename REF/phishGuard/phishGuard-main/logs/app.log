@@ -1,0 +1,317 @@
+2026-08-22 13:11:47,493 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-08-22 13:11:47,493 - INFO - [33mPress CTRL+C to quit[0m
+2026-08-22 13:11:47,500 - INFO -  * Restarting with stat
+2026-08-22 13:11:49,223 - WARNING -  * Debugger is active!
+2026-08-22 13:11:49,228 - INFO -  * Debugger PIN: 677-211-923
+2026-08-22 13:12:56,194 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 13:12:56,195 - INFO - 127.0.0.1 - - [22/Aug/2026 13:12:56] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:13:04,330 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishingDetector
+2026-08-22 13:13:04,330 - INFO - 127.0.0.1 - - [22/Aug/2026 13:13:04] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:13:05,354 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishingDetector
+2026-08-22 13:13:05,354 - INFO - 127.0.0.1 - - [22/Aug/2026 13:13:05] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:13:06,160 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishingDetector
+2026-08-22 13:13:06,161 - INFO - 127.0.0.1 - - [22/Aug/2026 13:13:06] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:19:14,877 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-08-22 13:19:14,878 - INFO - [33mPress CTRL+C to quit[0m
+2026-08-22 13:19:14,879 - INFO -  * Restarting with stat
+2026-08-22 13:19:17,632 - WARNING -  * Debugger is active!
+2026-08-22 13:19:17,635 - INFO -  * Debugger PIN: 677-211-923
+2026-08-22 13:19:26,749 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 13:19:26,750 - INFO - 127.0.0.1 - - [22/Aug/2026 13:19:26] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:20:24,191 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 13:20:24,192 - INFO - 127.0.0.1 - - [22/Aug/2026 13:20:24] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:20:48,668 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 13:20:48,669 - INFO - 127.0.0.1 - - [22/Aug/2026 13:20:48] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:34:58,866 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-08-22 13:34:58,866 - INFO - [33mPress CTRL+C to quit[0m
+2026-08-22 13:34:58,867 - INFO -  * Restarting with stat
+2026-08-22 13:35:01,653 - WARNING -  * Debugger is active!
+2026-08-22 13:35:01,656 - INFO -  * Debugger PIN: 677-211-923
+2026-08-22 13:35:08,843 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 13:35:08,845 - INFO - 127.0.0.1 - - [22/Aug/2026 13:35:08] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:35:16,593 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 13:35:16,594 - INFO - 127.0.0.1 - - [22/Aug/2026 13:35:16] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:36:10,601 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 13:36:10,602 - INFO - 127.0.0.1 - - [22/Aug/2026 13:36:10] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:36:44,830 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 13:36:44,830 - INFO - 127.0.0.1 - - [22/Aug/2026 13:36:44] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:37:10,257 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 13:37:10,258 - INFO - 127.0.0.1 - - [22/Aug/2026 13:37:10] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:37:20,123 - INFO - Cache hit for URL: https://www.mictech.edu.in/
+2026-08-22 13:37:20,123 - INFO - 127.0.0.1 - - [22/Aug/2026 13:37:20] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:37:20,762 - INFO - Cache hit for URL: https://www.mictech.edu.in/
+2026-08-22 13:37:20,762 - INFO - 127.0.0.1 - - [22/Aug/2026 13:37:20] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:37:29,451 - INFO - Cache hit for URL: https://www.mictech.edu.in/
+2026-08-22 13:37:29,452 - INFO - 127.0.0.1 - - [22/Aug/2026 13:37:29] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:38:12,396 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishingDetector
+2026-08-22 13:38:12,396 - INFO - 127.0.0.1 - - [22/Aug/2026 13:38:12] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:38:26,891 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 13:38:26,891 - INFO - 127.0.0.1 - - [22/Aug/2026 13:38:26] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:48:53,669 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-08-22 13:48:53,670 - INFO - [33mPress CTRL+C to quit[0m
+2026-08-22 13:48:53,671 - INFO -  * Restarting with stat
+2026-08-22 13:48:56,330 - WARNING -  * Debugger is active!
+2026-08-22 13:48:56,333 - INFO -  * Debugger PIN: 677-211-923
+2026-08-22 13:49:13,871 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 13:49:13,872 - INFO - 127.0.0.1 - - [22/Aug/2026 13:49:13] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:49:52,751 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 13:49:52,752 - INFO - 127.0.0.1 - - [22/Aug/2026 13:49:52] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:50:19,807 - INFO - Cache hit for URL: https://chatgpt.com/c/6a89254c-c708-83ee-a378-455cecff7983
+2026-08-22 13:50:19,807 - INFO - 127.0.0.1 - - [22/Aug/2026 13:50:19] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:50:22,791 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishingDetector
+2026-08-22 13:50:22,791 - INFO - 127.0.0.1 - - [22/Aug/2026 13:50:22] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:50:26,071 - INFO - 127.0.0.1 - - [22/Aug/2026 13:50:26] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:50:31,727 - INFO - Cache hit for URL: chrome://extensions/?errors=cbiiecbhjpacfcecdpiianoloabfiafa
+2026-08-22 13:50:31,728 - INFO - 127.0.0.1 - - [22/Aug/2026 13:50:31] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:50:47,006 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 13:50:47,007 - INFO - 127.0.0.1 - - [22/Aug/2026 13:50:47] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:50:57,253 - INFO - Cache hit for URL: https://minorcourse.mictech.edu.in/adminlogin.html
+2026-08-22 13:50:57,254 - INFO - 127.0.0.1 - - [22/Aug/2026 13:50:57] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:51:04,007 - INFO - Cache hit for URL: https://minorcourse.mictech.edu.in/adminlogin.html
+2026-08-22 13:51:04,007 - INFO - 127.0.0.1 - - [22/Aug/2026 13:51:04] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:51:09,513 - INFO - Cache hit for URL: https://minorcourse.mictech.edu.in/adminlogin.html
+2026-08-22 13:51:09,513 - INFO - 127.0.0.1 - - [22/Aug/2026 13:51:09] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:51:35,585 - INFO - Cache hit for URL: https://minorcourse.mictech.edu.in/adminlogin.html
+2026-08-22 13:51:35,586 - INFO - 127.0.0.1 - - [22/Aug/2026 13:51:35] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:51:36,625 - INFO - Cache hit for URL: https://minorcourse.mictech.edu.in/adminlogin.html
+2026-08-22 13:51:36,626 - INFO - 127.0.0.1 - - [22/Aug/2026 13:51:36] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:51:37,103 - INFO - Cache hit for URL: https://minorcourse.mictech.edu.in/adminlogin.html
+2026-08-22 13:51:37,104 - INFO - 127.0.0.1 - - [22/Aug/2026 13:51:37] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:51:37,577 - INFO - Cache hit for URL: https://minorcourse.mictech.edu.in/adminlogin.html
+2026-08-22 13:51:37,577 - INFO - 127.0.0.1 - - [22/Aug/2026 13:51:37] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:51:38,032 - INFO - Cache hit for URL: https://minorcourse.mictech.edu.in/adminlogin.html
+2026-08-22 13:51:38,033 - INFO - 127.0.0.1 - - [22/Aug/2026 13:51:38] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:51:38,440 - INFO - Cache hit for URL: https://minorcourse.mictech.edu.in/adminlogin.html
+2026-08-22 13:51:38,440 - INFO - 127.0.0.1 - - [22/Aug/2026 13:51:38] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:51:38,849 - INFO - Cache hit for URL: https://minorcourse.mictech.edu.in/adminlogin.html
+2026-08-22 13:51:38,849 - INFO - 127.0.0.1 - - [22/Aug/2026 13:51:38] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:51:39,242 - INFO - Cache hit for URL: https://minorcourse.mictech.edu.in/adminlogin.html
+2026-08-22 13:51:39,242 - INFO - 127.0.0.1 - - [22/Aug/2026 13:51:39] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 13:51:44,454 - INFO - Cache hit for URL: https://minorcourse.mictech.edu.in/adminlogin.html
+2026-08-22 13:51:44,455 - INFO - 127.0.0.1 - - [22/Aug/2026 13:51:44] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 14:06:12,036 - INFO -  * Detected change in 'c:\\Users\\Avinash\\Documents\\projects\\phishingDetector\\detector\\heuristics\\scoring.py', reloading
+2026-08-22 14:06:12,517 - INFO -  * Restarting with stat
+2026-08-22 14:06:15,515 - WARNING -  * Debugger is active!
+2026-08-22 14:06:15,520 - INFO -  * Debugger PIN: 677-211-923
+2026-08-22 14:06:19,128 - INFO -  * Detected change in 'c:\\Users\\Avinash\\Documents\\projects\\phishingDetector\\detector\\heuristics\\domain_rules.py', reloading
+2026-08-22 14:06:19,628 - INFO -  * Restarting with stat
+2026-08-22 14:33:20,155 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-08-22 14:33:20,156 - INFO - [33mPress CTRL+C to quit[0m
+2026-08-22 14:33:20,157 - INFO -  * Restarting with stat
+2026-08-22 14:33:21,967 - WARNING -  * Debugger is active!
+2026-08-22 14:33:21,972 - INFO -  * Debugger PIN: 677-211-923
+2026-08-22 14:33:32,704 - ERROR - Error analyzing URL https://github.com/Amevrynx/phishingDetector: 'raw_probability'
+2026-08-22 14:33:32,705 - INFO - 127.0.0.1 - - [22/Aug/2026 14:33:32] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 14:33:41,584 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishingDetector
+2026-08-22 14:33:41,585 - INFO - 127.0.0.1 - - [22/Aug/2026 14:33:41] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 14:33:42,312 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishingDetector
+2026-08-22 14:33:42,313 - INFO - 127.0.0.1 - - [22/Aug/2026 14:33:42] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 14:33:42,694 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishingDetector
+2026-08-22 14:33:42,695 - INFO - 127.0.0.1 - - [22/Aug/2026 14:33:42] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 14:33:42,856 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishingDetector
+2026-08-22 14:33:42,857 - INFO - 127.0.0.1 - - [22/Aug/2026 14:33:42] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 14:33:47,064 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishingDetector
+2026-08-22 14:33:47,065 - INFO - 127.0.0.1 - - [22/Aug/2026 14:33:47] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 14:33:47,782 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishingDetector
+2026-08-22 14:33:47,783 - INFO - 127.0.0.1 - - [22/Aug/2026 14:33:47] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 14:33:51,670 - ERROR - Error analyzing URL https://chatgpt.com/c/6a89254c-c708-83ee-a378-455cecff7983: 'raw_probability'
+2026-08-22 14:33:51,671 - INFO - 127.0.0.1 - - [22/Aug/2026 14:33:51] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 14:47:25,804 - INFO - Initialized SHAP TreeExplainer.
+2026-08-22 14:47:25,818 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-08-22 14:47:25,818 - INFO - [33mPress CTRL+C to quit[0m
+2026-08-22 14:47:25,820 - INFO -  * Restarting with stat
+2026-08-22 14:47:28,190 - INFO - Initialized SHAP TreeExplainer.
+2026-08-22 14:47:28,197 - WARNING -  * Debugger is active!
+2026-08-22 14:47:28,200 - INFO -  * Debugger PIN: 677-211-923
+2026-08-22 14:48:00,980 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 14:48:00,981 - INFO - 127.0.0.1 - - [22/Aug/2026 14:48:00] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 14:48:26,127 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 14:48:26,127 - INFO - 127.0.0.1 - - [22/Aug/2026 14:48:26] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 14:48:26,407 - INFO - Cache hit for URL: https://www.mictech.edu.in/
+2026-08-22 14:48:26,408 - INFO - 127.0.0.1 - - [22/Aug/2026 14:48:26] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 14:49:52,435 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 14:49:52,435 - INFO - 127.0.0.1 - - [22/Aug/2026 14:49:52] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 14:50:03,582 - INFO - Logged 1 URLs to data/new_urls.csv
+2026-08-22 14:50:03,583 - INFO - 127.0.0.1 - - [22/Aug/2026 14:50:03] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 14:50:06,131 - INFO - Cache hit for URL: https://www.mictech.edu.in/
+2026-08-22 14:50:06,132 - INFO - 127.0.0.1 - - [22/Aug/2026 14:50:06] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 14:50:14,440 - INFO - Cache hit for URL: https://www.mictech.edu.in/
+2026-08-22 14:50:14,440 - INFO - 127.0.0.1 - - [22/Aug/2026 14:50:14] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 15:04:18,176 - INFO - Initialized SHAP TreeExplainer.
+2026-08-22 15:04:18,193 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-08-22 15:04:18,194 - INFO - [33mPress CTRL+C to quit[0m
+2026-08-22 15:04:18,195 - INFO -  * Restarting with stat
+2026-08-22 15:04:20,651 - INFO - Initialized SHAP TreeExplainer.
+2026-08-22 15:04:20,658 - WARNING -  * Debugger is active!
+2026-08-22 15:04:20,661 - INFO -  * Debugger PIN: 677-211-923
+2026-08-22 15:04:50,053 - INFO - 127.0.0.1 - - [22/Aug/2026 15:04:50] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 15:07:05,852 - INFO - 127.0.0.1 - - [22/Aug/2026 15:07:05] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 15:16:24,746 - INFO - Initialized SHAP TreeExplainer.
+2026-08-22 15:16:24,760 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-08-22 15:16:24,760 - INFO - [33mPress CTRL+C to quit[0m
+2026-08-22 15:16:24,761 - INFO -  * Restarting with stat
+2026-08-22 15:16:27,166 - INFO - Initialized SHAP TreeExplainer.
+2026-08-22 15:16:27,173 - WARNING -  * Debugger is active!
+2026-08-22 15:16:27,175 - INFO -  * Debugger PIN: 677-211-923
+2026-08-22 15:17:06,564 - INFO - 127.0.0.1 - - [22/Aug/2026 15:17:06] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 15:17:21,256 - INFO - Feedback logged: false_positive for https://www.mictech.edu.in/
+2026-08-22 15:17:21,256 - INFO - 127.0.0.1 - - [22/Aug/2026 15:17:21] "POST /api/feedback HTTP/1.1" 200 -
+2026-08-22 15:17:23,131 - INFO - Cache hit for URL: https://www.mictech.edu.in/
+2026-08-22 15:17:23,132 - INFO - 127.0.0.1 - - [22/Aug/2026 15:17:23] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 15:18:56,350 - INFO - Cache hit for URL: https://www.mictech.edu.in/
+2026-08-22 15:18:56,352 - INFO - 127.0.0.1 - - [22/Aug/2026 15:18:56] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 15:19:00,237 - INFO - Feedback logged: false_positive for https://www.mictech.edu.in/
+2026-08-22 15:19:00,237 - INFO - 127.0.0.1 - - [22/Aug/2026 15:19:00] "POST /api/feedback HTTP/1.1" 200 -
+2026-08-22 15:19:11,466 - INFO - 127.0.0.1 - - [22/Aug/2026 15:19:11] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 15:19:15,306 - INFO - 127.0.0.1 - - [22/Aug/2026 15:19:15] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 15:19:19,148 - INFO - 127.0.0.1 - - [22/Aug/2026 15:19:19] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 15:19:28,619 - INFO - 127.0.0.1 - - [22/Aug/2026 15:19:28] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 15:19:29,119 - INFO - 127.0.0.1 - - [22/Aug/2026 15:19:29] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 15:19:39,160 - INFO - Feedback logged: false_negative for https://aniwaves.ru/watch/tongari-boushi-no-atelier-82556/ep-1
+2026-08-22 15:19:39,160 - INFO - 127.0.0.1 - - [22/Aug/2026 15:19:39] "POST /api/feedback HTTP/1.1" 200 -
+2026-08-22 15:19:40,422 - INFO - Cache hit for URL: https://aniwaves.ru/watch/tongari-boushi-no-atelier-82556/ep-1
+2026-08-22 15:19:40,422 - INFO - 127.0.0.1 - - [22/Aug/2026 15:19:40] "POST /api/predict HTTP/1.1" 200 -
+2026-08-22 16:28:22,926 - INFO - Initialized SHAP TreeExplainer.
+2026-08-22 16:28:22,947 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-08-22 16:28:22,948 - INFO - [33mPress CTRL+C to quit[0m
+2026-08-22 16:28:22,949 - INFO -  * Restarting with stat
+2026-08-22 16:28:25,404 - INFO - Initialized SHAP TreeExplainer.
+2026-08-22 16:28:25,412 - WARNING -  * Debugger is active!
+2026-08-22 16:28:25,416 - INFO -  * Debugger PIN: 677-211-923
+2026-08-22 16:29:14,396 - INFO -  * Detected change in 'c:\\Users\\Avinash\\Documents\\projects\\phishingDetector\\detector\\models\\predictor.py', reloading
+2026-08-22 16:29:14,949 - INFO -  * Restarting with stat
+2026-08-22 16:29:17,317 - INFO - Initialized SHAP TreeExplainer.
+2026-08-22 16:29:17,325 - WARNING -  * Debugger is active!
+2026-08-22 16:29:17,328 - INFO -  * Debugger PIN: 677-211-923
+2026-08-22 16:53:08,152 - INFO - Initialized SHAP TreeExplainer.
+2026-08-22 16:53:08,170 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-08-22 16:53:08,171 - INFO - [33mPress CTRL+C to quit[0m
+2026-08-22 16:53:08,172 - INFO -  * Restarting with stat
+2026-08-22 16:53:10,661 - INFO - Initialized SHAP TreeExplainer.
+2026-08-22 16:53:10,668 - WARNING -  * Debugger is active!
+2026-08-22 16:53:10,672 - INFO -  * Debugger PIN: 677-211-923
+2026-08-22 16:53:21,443 - INFO - 127.0.0.1 - - [22/Aug/2026 16:53:21] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 16:53:23,913 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard
+2026-08-22 16:53:23,913 - INFO - 127.0.0.1 - - [22/Aug/2026 16:53:23] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 16:54:11,651 - INFO - 127.0.0.1 - - [22/Aug/2026 16:54:11] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 16:55:00,162 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard
+2026-08-22 16:55:00,163 - INFO - 127.0.0.1 - - [22/Aug/2026 16:55:00] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 16:56:46,757 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard
+2026-08-22 16:56:46,758 - INFO - 127.0.0.1 - - [22/Aug/2026 16:56:46] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 16:59:54,264 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard
+2026-08-22 16:59:54,264 - INFO - 127.0.0.1 - - [22/Aug/2026 16:59:54] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:00:02,018 - INFO - Feedback logged: correct for HASHED:32924d85eac8881fe9b2dd7d1478e50fce107ef0b0bb4c99554528f94361bbf0
+2026-08-22 17:00:02,019 - INFO - 127.0.0.1 - - [22/Aug/2026 17:00:02] "POST /api/v1/feedback HTTP/1.1" 200 -
+2026-08-22 17:00:06,361 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard
+2026-08-22 17:00:06,361 - INFO - 127.0.0.1 - - [22/Aug/2026 17:00:06] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:00:26,989 - INFO - Cache hit for URL: https://www.mictech.edu.in/
+2026-08-22 17:00:26,990 - INFO - 127.0.0.1 - - [22/Aug/2026 17:00:26] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:04:38,307 - INFO - Cache hit for URL: https://www.mictech.edu.in/
+2026-08-22 17:04:38,307 - INFO - 127.0.0.1 - - [22/Aug/2026 17:04:38] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:08:29,352 - INFO - Cache hit for URL: https://www.mictech.edu.in/
+2026-08-22 17:08:29,353 - INFO - 127.0.0.1 - - [22/Aug/2026 17:08:29] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:24:04,226 - INFO - Initialized SHAP TreeExplainer.
+2026-08-22 17:24:04,239 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-08-22 17:24:04,239 - INFO - [33mPress CTRL+C to quit[0m
+2026-08-22 17:24:04,240 - INFO -  * Restarting with stat
+2026-08-22 17:24:06,691 - INFO - Initialized SHAP TreeExplainer.
+2026-08-22 17:24:06,699 - WARNING -  * Debugger is active!
+2026-08-22 17:24:06,704 - INFO -  * Debugger PIN: 677-211-923
+2026-08-22 17:24:18,374 - INFO - 127.0.0.1 - - [22/Aug/2026 17:24:18] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:24:43,058 - INFO - 127.0.0.1 - - [22/Aug/2026 17:24:43] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:24:51,383 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard?tab=readme-ov-file
+2026-08-22 17:24:51,384 - INFO - 127.0.0.1 - - [22/Aug/2026 17:24:51] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:25:02,667 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard?tab=readme-ov-file
+2026-08-22 17:25:02,667 - INFO - 127.0.0.1 - - [22/Aug/2026 17:25:02] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:25:05,081 - INFO - 127.0.0.1 - - [22/Aug/2026 17:25:05] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:25:08,240 - INFO - Cache hit for URL: https://chatgpt.com/c/6a89254c-c708-83ee-a378-455cecff7983
+2026-08-22 17:25:08,240 - INFO - 127.0.0.1 - - [22/Aug/2026 17:25:08] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:25:33,005 - INFO - Feedback logged: false_positive for https://chatgpt.com/c/6a89254c-c708-83ee-a378-455cecff7983
+2026-08-22 17:25:33,006 - INFO - 127.0.0.1 - - [22/Aug/2026 17:25:33] "POST /api/v1/feedback HTTP/1.1" 200 -
+2026-08-22 17:25:39,508 - INFO - Initialized SHAP TreeExplainer.
+2026-08-22 17:25:39,520 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-08-22 17:25:39,520 - INFO - [33mPress CTRL+C to quit[0m
+2026-08-22 17:25:39,521 - INFO -  * Restarting with stat
+2026-08-22 17:25:42,054 - INFO - Initialized SHAP TreeExplainer.
+2026-08-22 17:25:42,062 - WARNING -  * Debugger is active!
+2026-08-22 17:25:42,065 - INFO -  * Debugger PIN: 677-211-923
+2026-08-22 17:25:54,131 - INFO - Cache hit for URL: https://chatgpt.com/c/6a89254c-c708-83ee-a378-455cecff7983
+2026-08-22 17:25:54,131 - INFO - 127.0.0.1 - - [22/Aug/2026 17:25:54] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:25:56,158 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard?tab=readme-ov-file
+2026-08-22 17:25:56,159 - INFO - 127.0.0.1 - - [22/Aug/2026 17:25:56] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:25:59,684 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard?tab=readme-ov-file
+2026-08-22 17:25:59,685 - INFO - 127.0.0.1 - - [22/Aug/2026 17:25:59] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:26:03,743 - INFO - Feedback logged: false_positive for https://github.com/Amevrynx/phishGuard?tab=readme-ov-file
+2026-08-22 17:26:03,744 - INFO - 127.0.0.1 - - [22/Aug/2026 17:26:03] "POST /api/v1/feedback HTTP/1.1" 200 -
+2026-08-22 17:28:56,973 - INFO - Cache hit for URL: https://www.mictech.edu.in/
+2026-08-22 17:28:56,974 - INFO - 127.0.0.1 - - [22/Aug/2026 17:28:56] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:29:03,567 - INFO - Feedback logged: false_positive for https://www.mictech.edu.in/
+2026-08-22 17:29:03,567 - INFO - 127.0.0.1 - - [22/Aug/2026 17:29:03] "POST /api/v1/feedback HTTP/1.1" 200 -
+2026-08-22 17:29:06,854 - INFO - 127.0.0.1 - - [22/Aug/2026 17:29:06] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:30:29,875 - INFO - 127.0.0.1 - - [22/Aug/2026 17:30:29] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:30:38,998 - INFO - Feedback logged: false_positive for https://github.com/Amevrynx/phishGuard/commits/main/
+2026-08-22 17:30:38,999 - INFO - 127.0.0.1 - - [22/Aug/2026 17:30:38] "POST /api/v1/feedback HTTP/1.1" 200 -
+2026-08-22 17:30:45,764 - INFO - Cache hit for URL: https://chatgpt.com/c/6a89254c-c708-83ee-a378-455cecff7983
+2026-08-22 17:30:45,765 - INFO - 127.0.0.1 - - [22/Aug/2026 17:30:45] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:30:49,877 - INFO - Feedback logged: false_positive for HASHED:ce77a723818bcb05444be231cb8f410304a5b110589e61990aa8d867b99e9860
+2026-08-22 17:30:49,878 - INFO - 127.0.0.1 - - [22/Aug/2026 17:30:49] "POST /api/v1/feedback HTTP/1.1" 200 -
+2026-08-22 17:31:40,759 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard/commits/main/
+2026-08-22 17:31:40,760 - INFO - 127.0.0.1 - - [22/Aug/2026 17:31:40] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:31:54,464 - INFO - Cache hit for URL: https://www.mictech.edu.in/
+2026-08-22 17:31:54,465 - INFO - 127.0.0.1 - - [22/Aug/2026 17:31:54] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:32:42,318 - INFO - Cache hit for URL: https://www.google.com/
+2026-08-22 17:32:42,319 - INFO - 127.0.0.1 - - [22/Aug/2026 17:32:42] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:32:48,925 - INFO - Cache hit for URL: https://www.google.com/
+2026-08-22 17:32:48,926 - INFO - 127.0.0.1 - - [22/Aug/2026 17:32:48] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:32:55,906 - INFO - Cache hit for URL: https://www.mictech.edu.in/
+2026-08-22 17:32:55,907 - INFO - 127.0.0.1 - - [22/Aug/2026 17:32:55] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:34:19,800 - INFO - 127.0.0.1 - - [22/Aug/2026 17:34:19] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:34:25,707 - INFO - 127.0.0.1 - - [22/Aug/2026 17:34:25] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:34:57,017 - INFO - 127.0.0.1 - - [22/Aug/2026 17:34:57] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:35:10,569 - INFO - 127.0.0.1 - - [22/Aug/2026 17:35:10] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:39:42,977 - INFO - 127.0.0.1 - - [22/Aug/2026 17:39:42] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:45:04,147 - INFO - Feedback logged: false_positive for https://www.mictech.edu.in/
+2026-08-22 17:45:04,148 - INFO - 127.0.0.1 - - [22/Aug/2026 17:45:04] "POST /api/v1/feedback HTTP/1.1" 200 -
+2026-08-22 17:45:37,029 - INFO - 127.0.0.1 - - [22/Aug/2026 17:45:37] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:45:39,999 - INFO - Feedback logged: correct for HASHED:32924d85eac8881fe9b2dd7d1478e50fce107ef0b0bb4c99554528f94361bbf0
+2026-08-22 17:45:40,000 - INFO - 127.0.0.1 - - [22/Aug/2026 17:45:40] "POST /api/v1/feedback HTTP/1.1" 200 -
+2026-08-22 17:46:38,418 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard
+2026-08-22 17:46:38,419 - INFO - 127.0.0.1 - - [22/Aug/2026 17:46:38] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:49:11,022 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard
+2026-08-22 17:49:11,023 - INFO - 127.0.0.1 - - [22/Aug/2026 17:49:11] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:49:13,524 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard
+2026-08-22 17:49:13,524 - INFO - 127.0.0.1 - - [22/Aug/2026 17:49:13] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:50:54,681 - INFO - Cache hit for URL: https://www.mictech.edu.in/
+2026-08-22 17:50:54,682 - INFO - 127.0.0.1 - - [22/Aug/2026 17:50:54] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:54:06,758 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard
+2026-08-22 17:54:06,759 - INFO - 127.0.0.1 - - [22/Aug/2026 17:54:06] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:54:15,684 - INFO - Feedback logged: correct for HASHED:32924d85eac8881fe9b2dd7d1478e50fce107ef0b0bb4c99554528f94361bbf0
+2026-08-22 17:54:15,684 - INFO - 127.0.0.1 - - [22/Aug/2026 17:54:15] "POST /api/v1/feedback HTTP/1.1" 200 -
+2026-08-22 17:54:17,494 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard
+2026-08-22 17:54:17,494 - INFO - 127.0.0.1 - - [22/Aug/2026 17:54:17] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 17:54:22,197 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard
+2026-08-22 17:54:22,198 - INFO - 127.0.0.1 - - [22/Aug/2026 17:54:22] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 18:02:41,954 - INFO - Cache hit for URL: https://github.com/Amevrynx/phishGuard
+2026-08-22 18:02:41,955 - INFO - 127.0.0.1 - - [22/Aug/2026 18:02:41] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 18:15:51,714 - INFO - 127.0.0.1 - - [22/Aug/2026 18:15:51] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 18:16:09,928 - INFO - 127.0.0.1 - - [22/Aug/2026 18:16:09] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 18:16:12,670 - INFO - Feedback logged: correct for HASHED:4ecdbdf5828e6836e9d7ebd1d4365eca59be58e82f6ce4df6b2f9805ac4b9add
+2026-08-22 18:16:12,671 - INFO - 127.0.0.1 - - [22/Aug/2026 18:16:12] "POST /api/v1/feedback HTTP/1.1" 200 -
+2026-08-22 18:16:28,245 - INFO - 127.0.0.1 - - [22/Aug/2026 18:16:28] "POST /api/v1/analyze HTTP/1.1" 200 -
+2026-08-22 19:04:19,091 - INFO -  * Detected change in 'c:\\Users\\Avinash\\Documents\\projects\\phishingDetector\\gunicorn.conf.py', reloading
+2026-08-22 19:04:20,505 - INFO -  * Restarting with stat
+2026-08-22 19:04:25,114 - INFO - Initialized SHAP TreeExplainer.
+2026-08-22 19:04:25,138 - WARNING -  * Debugger is active!
+2026-08-22 19:04:25,141 - INFO -  * Debugger PIN: 677-211-923
