@@ -422,7 +422,8 @@
               <div class="kv"><span class="k">Local indicators</span><span class="v tabular" id="threat-indicators">—</span></div>
               <div class="kv"><span class="k">Last successful update</span><span class="v" id="threat-updated">—</span></div>
               <div class="kv"><span class="k">Freshness</span><span class="v" id="threat-freshness">—</span></div>
-              <div class="kv"><span class="k">Source status</span><span class="v blocky" id="threat-sources">—</span></div>
+              <div class="kv"><span class="k">Feed health (per source)</span><span class="v blocky" id="threat-sources">—</span></div>
+              <p class="hint">Each source shows the HTTP status and line/indicator counts from its own last download. A source that never downloaded, or whose last attempt failed, is reported as such — an update is never shown as successful when the download or parsing failed.</p>
               <div class="kv"><span class="k">Update status</span><span class="v" id="threat-attempt">—</span></div>
               <div class="kv"><span class="k">Confirmation rules installed</span><span class="v tabular" id="threat-rules">—</span></div>
               <p class="hint" id="threat-note">Automatic refresh runs every few hours. A failed download keeps the last validated dataset.</p>

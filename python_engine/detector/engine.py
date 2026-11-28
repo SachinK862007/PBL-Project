@@ -108,6 +108,9 @@ def _analyze_validated(parsed, page_signals: dict | None, url: str) -> dict:
             if score.confirmed_threat
             else None
         ),
+        # What the lookup could actually cover. A clean result and a lookup that
+        # never happened must not read the same in the UI.
+        threat_coverage=threat_match.get("coverage") if isinstance(threat_match, dict) else None,
     )
 
     elapsed_ms = round((time.perf_counter() - started) * 1000, 3)

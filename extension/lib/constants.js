@@ -47,6 +47,9 @@ export const KEYS = Object.freeze({
   HEALTH: 'sb.engineHealth',
   USER_BLOCKLIST: 'sb.userBlocklist',
   THREAT_RULES: 'sb.threatRules',
+  // Last dataset timestamp the scan cache was synchronised with, so a feed
+  // update invalidates verdicts decided against the previous dataset.
+  THREAT_MARKER: 'sb.threatMarker',
   EVENTS_RESET_AT: 'sb.eventsResetAt',
   // Security Test Lab: deliberately separate stores. Nothing here is merged
   // into the blocklist, the event log or the threat-intelligence dataset.
@@ -91,6 +94,13 @@ export const LIMITS = Object.freeze({
   maxBlockEntries: 500,
   maxThreatRules: 400,
   threatStatusTimeoutMs: 3000,
+  // The packaged one-file host answers its very first message in ~10 s on this
+  // machine (measured), so anything that must work on a cold service worker
+  // gets a cold-start budget instead of the short warm-host timeout.
+  threatWarmTimeoutMs: 40000,
+  threatDashboardTimeoutMs: 20000,
+  // A cold or unreachable host must not turn every alarm into a download.
+  threatRefreshIntervalMs: 60 * 60 * 1000,
   threatUpdateTimeoutMs: 45000,
   threatCheckBatch: 200,
   maxTestResults: 20,

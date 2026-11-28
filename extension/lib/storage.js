@@ -309,7 +309,7 @@ export async function getCache() {
   return raw && typeof raw === 'object' ? raw : {};
 }
 
-export async function putCache(entryKey, result) {
+export async function putCache(entryKey, result, meta = {}) {
   const cache = await getCache();
   const now = Date.now();
   const pruned = {};
@@ -320,12 +320,28 @@ export async function putCache(entryKey, result) {
       count += 1;
     }
   }
-  pruned[entryKey] = { at: now, result };
+  pruned[entryKey] = { at: now, result, ...(meta && typeof meta === 'object' ? meta : {}) };
   await setRaw(KEYS.CACHE, pruned);
 }
 
 export async function clearCache() {
   await setRaw(KEYS.CACHE, {});
+}
+
+/** ---- Threat dataset marker -------------------------------------------
+ * Records which dataset the scan cache was last synchronised with, so a feed
+ * update invalidates verdicts that were decided against an older dataset.
+ */
+export async function getThreatMarker() {
+  const raw = await getRaw(KEYS.THREAT_MARKER);
+  return raw && typeof raw === 'object' ? raw : null;
+}
+
+export async function setThreatMarker(patch) {
+  const current = (await getThreatMarker()) || {};
+  const next = { ...current, ...(patch && typeof patch === 'object' ? patch : {}) };
+  await setRaw(KEYS.THREAT_MARKER, next);
+  return next;
 }
 
 /** ---- Engine health ---------------------------------------------------- */

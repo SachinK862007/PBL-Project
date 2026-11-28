@@ -22,6 +22,12 @@ import {
   validateUsernameRules,
 } from '../lib/lock.js';
 import { getEvents, getSettings } from '../lib/storage.js';
+import {
+  feedHealthLine,
+  feedStateText,
+  formatCount,
+  threatIntelSummary,
+} from '../lib/threat_health.js';
 import { applyTheme, currentTheme, initTheme, saveTheme } from '../lib/theme.js';
 
 const $ = (id) => document.getElementById(id);
@@ -636,7 +642,7 @@ function resultCard(result) {
         <div class="kv"><span class="k">Scan time</span><span class="v tabular">${result?.engine?.timing_ms ?? '—'} ms</span></div>
         <div class="kv"><span class="k">Connection</span><span class="v">${esc(connectionStatus(result))}</span></div>
         <div class="kv"><span class="k">Blocking status</span><span class="v">${esc(blockingStatus(result))}</span></div>
-        <div class="kv"><span class="k">Threat intelligence</span><span class="v">${result?.threat_intel?.matched ? `match: ${esc(result.threat_intel.indicator)} (${esc(result.threat_intel.source_name || result.threat_intel.source || 'feed')}${result.threat_intel.stale ? ', stale dataset' : ''})` : 'no match'}</span></div>
+        <div class="kv"><span class="k">Threat intelligence</span><span class="v">${esc(threatIntelSummary(result?.threat_intel))}</span></div>
         <div class="kv"><span class="k">Local blocklist</span><span class="v">${result?.blocklist?.matched && result.blocklist.kind === 'block' ? `match: ${esc(result.blocklist.entry)}` : 'no match'}</span></div>
         <div class="kv"><span class="k">Stored URL</span><span class="v mono" style="font-size:11px">${esc(result?.redacted_url || result?.domain || '')}</span></div>
       </div>
@@ -932,13 +938,14 @@ function renderThreat() {
   $('threat-sources').innerHTML = sources.length
     ? sources
         .map((source) => {
-          const stateText =
-            source.last_ok === true
-              ? 'updated'
-              : source.last_ok === false
-                ? `failed${source.last_error ? `: ${source.last_error}` : ''}`
-                : 'not downloaded yet';
-          return `<span class="threat-source"><strong>${esc(source.name)}</strong> — ${esc(stateText)} · ${Number(source.indicators) || 0} local indicators</span>`;
+          // Every value here is a real measurement from the last download
+          // attempt: HTTP status, bytes/lines received, hosts parsed, failure.
+          const updated = source.last_ok_at ? formatDateTime(source.last_ok_at) : 'never';
+          const error =
+            source.last_ok === false && source.last_error
+              ? ` · last error: ${source.last_error}`
+              : '';
+          return `<span class="threat-source"><strong>${esc(source.name)}</strong> — ${esc(feedStateText(source))} · ${esc(feedHealthLine(source))} · ${formatCount(source.indicators)} stored · last success ${esc(updated)}${esc(error)}</span>`;
         })
         .join('')
     : '<span class="threat-source">No sources recorded.</span>';

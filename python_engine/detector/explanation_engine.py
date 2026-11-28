@@ -123,6 +123,7 @@ def build_signals(
     page_signals: dict | None,
     ml_available: bool,
     threat: dict | None = None,
+    threat_coverage: dict | None = None,
 ) -> list[dict]:
     """UI signal cards, each built from actual observations."""
     by_id = {finding.id: finding for finding in findings}
@@ -243,8 +244,68 @@ def build_signals(
                 "tone": "destructive",
             },
         )
+    else:
+        # No match is not the same as "no feed": state which one actually
+        # happened, and never let a missing dataset read as a clean result.
+        coverage = threat_coverage or {}
+        count = int(coverage.get("dataset_indicators") or 0)
+        updated = str(coverage.get("dataset_updated_at") or "")[:10]
+        if coverage.get("checked"):
+            detail = f"Not found in {count:,} local feed indicator(s)"
+            detail += f" (dataset updated {updated})." if updated else "."
+            if coverage.get("dataset_stale"):
+                detail += " The dataset is stale, so newer phishing sites may not be listed."
+            tone = "warning" if coverage.get("dataset_stale") else "success"
+        elif coverage.get("reason") == "no_dataset":
+            detail = (
+                "Not checked: no threat-intelligence dataset is stored on this device. "
+                "Nothing is known about this address from the public feeds."
+            )
+            tone = "warning"
+        else:
+            detail = "The threat-intelligence lookup did not run for this address."
+            tone = "info"
+        signals.insert(
+            0,
+            {
+                "id": "threat_intel",
+                "label": "Threat intelligence",
+                "detail": detail,
+                "tone": tone,
+            },
+        )
 
     return signals
+
+
+def _limitations(threat_coverage: dict | None) -> list[str]:
+    """Static limitations plus what the feed lookup could really cover."""
+    limitations = [
+        "The score is a weighted indicator index, not a calibrated probability.",
+        "TLS certificates and domain age are not checked, and the visited URL is never sent to any service.",
+        "A low score does not prove a website is safe.",
+        "Threat-intelligence coverage is limited to the public feeds currently stored on this device.",
+    ]
+    coverage = threat_coverage or {}
+    if coverage.get("checked"):
+        count = int(coverage.get("dataset_indicators") or 0)
+        updated = str(coverage.get("dataset_updated_at") or "")[:10]
+        limitations.append(
+            f"This address was checked against {count:,} local feed indicator(s)"
+            + (f" last updated {updated}" if updated else "")
+            + "; not being listed does not mean the site is safe."
+        )
+        if coverage.get("dataset_stale"):
+            limitations.append(
+                "The local threat-feed dataset is stale, so recently created phishing sites "
+                "may not be listed."
+            )
+    elif coverage.get("reason") == "no_dataset":
+        limitations.append(
+            "No threat-intelligence dataset is stored on this device, so this address was "
+            "not checked against any phishing feed."
+        )
+    return limitations
 
 
 def build_explanation(
@@ -259,6 +320,7 @@ def build_explanation(
     ml_available: bool,
     blocklist_reason: str | None = None,
     threat_reason: str | None = None,
+    threat_coverage: dict | None = None,
 ) -> dict:
     """Full explanation payload consumed by the popup, warning page and logs."""
     blockers = [f for f in findings if f.penalty >= 12]
@@ -284,16 +346,12 @@ def build_explanation(
             page_signals=page_signals,
             ml_available=ml_available,
             threat=score.threat,
+            threat_coverage=threat_coverage,
         ),
         "recommendation": RECOMMENDATIONS.get(score.level, RECOMMENDATIONS[LEVEL_CAUTION]),
         "why_blocked": why_blocked,
         "critical_reasons": [f.label for f in blockers],
-        "limitations": [
-            "The score is a weighted indicator index, not a calibrated probability.",
-            "TLS certificates and domain age are not checked, and the visited URL is never sent to any service.",
-            "A low score does not prove a website is safe.",
-            "Threat-intelligence coverage is limited to the public feeds currently stored on this device.",
-        ],
+        "limitations": _limitations(threat_coverage),
         "redacted_url": redact_for_storage(host),
         "official_candidates": official_candidates(host),
         "display_host": punycode_to_unicode(host),

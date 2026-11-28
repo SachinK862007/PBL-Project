@@ -57,6 +57,7 @@ import {
   getEvents,
   getHealth,
   getSettings,
+  getThreatMarker,
   getThreatRules,
   getUserBlocklist,
   grantOverride,
@@ -65,6 +66,7 @@ import {
   removeThreatRule,
   removeUserBlock,
   setHealth,
+  setThreatMarker,
   updateSettings,
   addTestResult,
   clearTestData,
@@ -83,6 +85,10 @@ import {
   removeTestRules,
   TEST_HOST,
 } from '../lib/test_mode.js';
+import {
+  cacheEntryIsCurrent,
+  needsCacheInvalidation,
+} from '../lib/threat_health.js';
 import { isHttpUrl, isRestrictedUrl, redactForStorage } from '../lib/url.js';
 
 const warningPayloads = new Map(); // token -> pending warning
@@ -411,7 +417,31 @@ async function readThreatStatus() {
       status: null,
     };
   }
-  return { ok: true, settings, status: decorateThreatStatus(response.payload, settings) };
+  const status = decorateThreatStatus(response.payload, settings);
+  await syncThreatMarker(status);
+  return { ok: true, settings, status };
+}
+
+/**
+ * Remember which dataset the scan cache belongs to, and drop cached verdicts
+ * when the feeds have produced a different dataset since they were stored.
+ */
+async function syncThreatMarker(status) {
+  if (!status) return null;
+  const marker = await getThreatMarker();
+  if (needsCacheInvalidation(marker, status)) {
+    await clearCache();
+  }
+  const updatedAt = status.updated_at || null;
+  const indicators = Number(status.indicators) || 0;
+  if (marker && marker.updatedAt === updatedAt && Number(marker.indicators) === indicators) {
+    return marker;
+  }
+  return setThreatMarker({
+    updatedAt,
+    indicators,
+    lastSuccessAt: status.last_success_at || null,
+  });
 }
 
 async function updateThreats({ manual = false } = {}) {
@@ -436,6 +466,10 @@ async function updateThreats({ manual = false } = {}) {
     const payload = response.payload;
     if (!payload.ok) {
       // A failed download keeps the last valid dataset; say so explicitly.
+      await setThreatMarker({
+        lastAttemptAt: Date.now(),
+        lastAttemptError: payload.message || 'Update failed',
+      });
       broadcast({ channel: 'sb:threat', state: { ok: false, message: payload.message, status: payload.status || null } });
       if (manual) {
         await logSystemEvent({
@@ -455,6 +489,13 @@ async function updateThreats({ manual = false } = {}) {
 
     // Verdicts change when the dataset changes, so stale cached results must go.
     await clearCache();
+    await setThreatMarker({
+      updatedAt: payload.updated_at || null,
+      indicators: Number(payload.indicators) || 0,
+      lastAttemptAt: Date.now(),
+      lastAttemptError: null,
+      lastSuccessAt: payload.updated_at || null,
+    });
     await pruneThreatRules();
     broadcast({ channel: 'sb:threat', state: { ok: true, status: payload.status || null } });
     if (manual) {
@@ -480,21 +521,45 @@ async function updateThreats({ manual = false } = {}) {
 async function maybeUpdateThreats() {
   const settings = await getSettings();
   if (settings.threatFeedEnabled === false) return { skipped: 'disabled' };
-  const status = await readThreatStatus();
-  if (!status.ok || !status.status) return { skipped: 'engine_unavailable' };
-  if (!status.status.needs_refresh) return { skipped: 'fresh' };
 
-  const response = await threatRefresh();
-  if (!response.ok) return { skipped: 'engine_unavailable' };
+  let status = await readThreatStatus();
+  if (!status.ok) {
+    // The packaged one-file host needs ~10 s for its first reply. A 3 s status
+    // read on a freshly woken service worker therefore always lost the race, so
+    // no download was ever requested and every lookup reported "no dataset".
+    // Warm the host with a cold-start budget, then ask once more.
+    await ping(LIMITS.threatWarmTimeoutMs);
+    status = await readThreatStatus();
+  }
+
+  if (status.ok && status.status) {
+    if (!status.status.needs_refresh) return { skipped: 'fresh' };
+  } else {
+    // Status is unknown: still allow a bounded attempt, but never one per alarm.
+    const marker = await getThreatMarker();
+    const lastAttempt = Number(marker?.lastAttemptAt) || 0;
+    if (lastAttempt && Date.now() - lastAttempt < LIMITS.threatRefreshIntervalMs) {
+      return { skipped: 'engine_unavailable' };
+    }
+  }
+
+  const response = await threatRefresh(LIMITS.threatWarmTimeoutMs);
+  if (!response.ok) {
+    await setThreatMarker({
+      lastAttemptAt: Date.now(),
+      lastAttemptError: response.error?.message || 'Engine unavailable',
+    });
+    return { skipped: 'engine_unavailable' };
+  }
   if (!response.payload?.started) return { skipped: 'already_running' };
 
-  broadcast({ channel: 'sb:threat', state: { ok: true, status: status.status } });
+  await setThreatMarker({ lastAttemptAt: Date.now(), lastAttemptError: null });
+  broadcast({ channel: 'sb:threat', state: { ok: true, status: status.status || null } });
   // Best-effort follow-up so an open panel shows the finished result. The
   // 30-minute alarm and every panel open re-read the status anyway.
   setTimeout(async () => {
     const refreshed = await readThreatStatus();
     if (refreshed.ok) {
-      await clearCache();
       broadcast({ channel: 'sb:threat', state: { ok: true, status: refreshed.status } });
     }
   }, 30_000);
@@ -750,6 +815,9 @@ async function readCached(url) {
   const entry = cache[cacheKeyFor(url)];
   if (!entry) return null;
   if (Date.now() - entry.at > LIMITS.cacheTtlMs) return null;
+  // A cached verdict was decided against the dataset that existed at the time.
+  // Once a feed update changes the dataset, the old answer must not survive.
+  if (!cacheEntryIsCurrent(entry, await getThreatMarker())) return null;
   // Freshness travels with the result so labels and the popup can say how old
   // an assessment is instead of presenting a cached verdict as new.
   return { ...entry.result, cached: true, cached_at: entry.at };
@@ -1000,7 +1068,9 @@ function hostnameOf(url) {
  */
 async function putCacheSafely(url, result) {
   if (result?.threat_intel?.source === TEST_MODE.SOURCE) return;
-  await putCache(cacheKeyFor(url), result);
+  await putCache(cacheKeyFor(url), result, {
+    threatUpdatedAt: result?.threat_intel?.updated_at || null,
+  });
 }
 
 async function installedTestRules() {
@@ -2091,6 +2161,11 @@ async function handleMessage(message, sender) {
     }
 
     case 'sb:threatStatus': {
+      const first = await readThreatStatus();
+      if (first.ok) return first;
+      // The dashboard would otherwise show "unknown" for the whole first open
+      // after a browser restart, because the packaged host is still starting.
+      await ping(LIMITS.threatDashboardTimeoutMs);
       return readThreatStatus();
     }
 

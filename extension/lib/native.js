@@ -141,10 +141,11 @@ export function analyzeBatch(urls) {
   return request(MESSAGE.ANALYZE_BATCH, { urls }, LIMITS.scanTimeoutMs);
 }
 
-export function ping() {
-  // The packaged one-file host can take a few seconds to start on a cold
-  // profile, so the health check gets a wider budget than a warm scan.
-  return request(MESSAGE.PING, {}, 5000);
+export function ping(timeoutMs = 5000) {
+  // The packaged one-file host can take ten seconds or more to answer its
+  // first message on a cold profile, so callers that depend on it may pass a
+  // cold-start budget instead of the warm-host default.
+  return request(MESSAGE.PING, {}, timeoutMs);
 }
 
 export function engineStatus() {
@@ -160,8 +161,8 @@ export function reloadEngine() {
 }
 
 /** Current local threat dataset status — a local file read, no network. */
-export function threatStatus() {
-  return request(MESSAGE.THREAT_STATUS, {}, LIMITS.threatStatusTimeoutMs);
+export function threatStatus(timeoutMs = LIMITS.threatStatusTimeoutMs) {
+  return request(MESSAGE.THREAT_STATUS, {}, timeoutMs);
 }
 
 /**
@@ -173,8 +174,8 @@ export function threatUpdate() {
 }
 
 /** Ask the host to refresh the feeds off the message thread. */
-export function threatRefresh() {
-  return request(MESSAGE.THREAT_REFRESH, {}, LIMITS.threatStatusTimeoutMs);
+export function threatRefresh(timeoutMs = LIMITS.threatStatusTimeoutMs) {
+  return request(MESSAGE.THREAT_REFRESH, {}, timeoutMs);
 }
 
 /** Confirm whether stored rule hosts are still listed in the local dataset. */
