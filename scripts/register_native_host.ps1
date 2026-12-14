@@ -71,6 +71,16 @@ if (-not $Dev) {
     }
     $HostPath = $ExePath
     Write-Ok "Using packaged host: $HostPath"
+
+    # Smart App Control (Windows 11) blocks unsigned executables. A PyInstaller
+    # build has no signature and no reputation, so Windows refuses to start it
+    # and Chrome reports "native host did not answer".
+    $sac = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' `
+        -Name VerifiedAndReputablePolicyState -ErrorAction SilentlyContinue).VerifiedAndReputablePolicyState
+    if ($sac -eq 1) {
+        Write-Warn2 "Smart App Control is ON. Windows will probably block the unsigned packaged host."
+        Write-Warn2 "If the popup stays Offline, register the development host instead:  -Dev"
+    }
 } else {
     $venvPython = Join-Path $Root '.venv\Scripts\python.exe'
     if (-not (Test-Path $venvPython)) {
@@ -79,8 +89,11 @@ if (-not $Dev) {
     }
     New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
     # Chrome on Windows can launch a .cmd shim; use quoted paths for safety.
+    # Chrome does not set the working directory, so the launcher must cd to the
+    # project root before `python -m python_engine.native_host` can import it.
     $launcher = @(
         '@echo off',
+        "cd /d `"$Root`"",
         "`"$venvPython`" -m python_engine.native_host %*"
     ) -join "`r`n"
     Set-Content -Path $DevLauncher -Value $launcher -Encoding ASCII
@@ -107,7 +120,11 @@ if ((Test-Path $ManifestPath) -and -not $Force) {
     }
 }
 
-$manifest | ConvertTo-Json -Depth 5 | Set-Content -Path $ManifestPath -Encoding UTF8
+# Chrome reads this file as UTF-8 and a byte order mark can break the parse,
+# so write it without one (Windows PowerShell's UTF8 adds a BOM).
+$manifestJson = $manifest | ConvertTo-Json -Depth 5
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText($ManifestPath, $manifestJson, $utf8NoBom)
 Write-Ok "Manifest written: $ManifestPath"
 
 # -------------------------------------------------------------------- registry
