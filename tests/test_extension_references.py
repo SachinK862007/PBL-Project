@@ -244,5 +244,4 @@ def test_each_extension_page_loads_its_own_module_script(page):
         assert (EXTENSION / page).parent.joinpath(src).is_file(), f"{page} script missing: {src}"
 
 
-# dd
 
